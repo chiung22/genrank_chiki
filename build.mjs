@@ -7,7 +7,7 @@ const day = w => { const [y, m, d] = w.split('-'); return `${y}년 ${+m}월 ${+d
 const TILT = [-2, 1.5, -1, 2, 1, -2, 2, -1.5, -1, 2, -2, 1];
 const ld = o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replaceAll('<', '\\u003c')}</script>\n`;
 const share = (path, title, text, slug) => `${SITE ? `<link rel="canonical" href="${SITE}${path}">\n<meta property="og:url" content="${SITE}${path}">\n<meta property="og:image" content="${SITE}/og/${slug}.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="빨간 벽에 음식 이름이 적힌 종이가 붙어 있고 한 장이 떨어진다">\n<meta name="twitter:card" content="summary_large_image">\n` : ''}<meta property="og:type" content="website">
-<meta property="og:site_name" content="싫은 것만 떼기">
+<meta property="og:site_name" content="이건 안 먹을래!">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(text)}">
@@ -39,18 +39,19 @@ function nationalReport(allWalls) {
   const rankOf = Object.fromEntries(rows.map((x, i) => [x.w.slug, i + 1]));
   const dishStats = new Map();
   for (const { w } of rows) for (const x of w.items) {
-    const d = dishStats.get(x.dish) ?? { dish: x.dish, total: 0, naver: 0, global: 0 };
+    const d = dishStats.get(x.dish) ?? { dish: x.dish, total: 0, nSum: 0, gSum: 0 };
     d.total++;
-    if ((x.ais ?? []).some(k => k === 'ntab' || k === 'nbrief')) d.naver++;
-    if ((x.ais ?? []).some(k => k === 'gpt' || k === 'claude' || k === 'gemini' || k === 'google')) d.global++;
+    const ais = x.ais ?? [];
+    d.nSum += ais.filter(k => k === 'ntab' || k === 'nbrief').length / 2;
+    d.gSum += ais.filter(k => k === 'gpt' || k === 'claude' || k === 'gemini' || k === 'google').length / 4;
     dishStats.set(x.dish, d);
   }
   const dishes = [...dishStats.values()].filter(d => d.total >= 6).map(d => ({
-    ...d, nPct: Math.round((d.naver / d.total) * 100), gPct: Math.round((d.global / d.total) * 100),
-    diff: Math.round(((d.naver - d.global) / d.total) * 100),
+    ...d, nPct: Math.round((d.nSum / d.total) * 100), gPct: Math.round((d.gSum / d.total) * 100),
+    diff: Math.round(((d.nSum - d.gSum) / d.total) * 100),
   }));
-  const naverFav = [...dishes].sort((a, b) => b.nPct - a.nPct || b.diff - a.diff || b.total - a.total).slice(0, 5);
-  const globalFav = [...dishes].sort((a, b) => (b.gPct - b.nPct) - (a.gPct - a.nPct) || b.total - a.total).slice(0, 5);
+  const naverFav = [...dishes].sort((a, b) => b.diff - a.diff || b.nPct - a.nPct || b.total - a.total).slice(0, 5);
+  const globalFav = [...dishes].sort((a, b) => a.diff - b.diff || b.gPct - a.gPct || b.total - a.total).slice(0, 5);
   const totalShops = rows.reduce((s, x) => s + x.w.items.length, 0);
   const totalCafes = rows.reduce((s, x) => s + (x.w.cafes?.length ?? 0), 0);
   const totalUnanimous = rows.reduce((s, x) => s + x.an.unanimous.length, 0);
@@ -84,11 +85,14 @@ ${share(p, t, desc, HOME)}${ld({ '@type': 'Report', name: t, url: SITE + p, desc
   <ul class="brief-shops">${nat.topSplit.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>네이버 단독 픽 ${x.an.naverOnly.length}곳${x.an.naverOnly.length ? `(${esc(x.an.naverOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''} · 글로벌 단독 픽 ${x.an.globalOnly.length}곳${x.an.globalOnly.length ? `(${esc(x.an.globalOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''}</p><p class="mini-src"><a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`).join('')}</ul>
   <h2>네이버 AI vs 글로벌 AI 의견이 가장 일치하는 동네 TOP 5</h2>
   <ul class="brief-shops">${nat.topAgree.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>${x.an.unanimous.length ? `6대 AI 만장일치: ${esc(x.an.unanimous.map(s => `${s.shop}(${s.dish})`).join(', '))}` : `최다 합의: ${esc(x.w.items[0].shop)}(${esc(x.w.items[0].dish)})`}</p><p class="mini-src"><a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`).join('')}</ul>
-  <h2>메뉴별 편애 격차 — 네이버 AI 추천률 TOP 5 vs 글로벌 AI 편중 TOP 5 (전국 6곳 이상 등장 메뉴)</h2>
+  <h2>메뉴별 편애 격차 — 모델당 평균 추천률 비교 (${day(week)} 주 · 전국 6곳 이상 등장 메뉴)</h2>
+  <p class="src">네이버 AI(2개 모델)와 글로벌 AI(4개 모델)의 모델 수 차이를 보정해 각 그룹의 1개 모델당 평균 추천률로 비교했습니다. 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></p>
   <div class="split-two">
-    <div><h3>네이버 AI 추천률 TOP 5</h3><ul class="brief-models">${nat.naverFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>네이버 ${d.nPct}% · 글로벌 ${d.gPct}%</strong></li>`).join('')}</ul></div>
-    <div><h3>글로벌 AI 편중이 가장 큰 메뉴 TOP 5</h3><ul class="brief-models">${nat.globalFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>글로벌 ${d.gPct}% vs 네이버 ${d.nPct}%</strong></li>`).join('')}</ul></div>
+    <div><h3>네이버 AI 모델이 더 자주 꼽는 메뉴 TOP 5</h3><ul class="brief-models">${nat.naverFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>네이버 ${d.nPct}% vs 글로벌 ${d.gPct}%</strong></li>`).join('')}</ul></div>
+    <div><h3>글로벌 AI 모델이 더 자주 꼽는 메뉴 TOP 5</h3><ul class="brief-models">${nat.globalFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>글로벌 ${d.gPct}% vs 네이버 ${d.nPct}%</strong></li>`).join('')}</ul></div>
   </div>
+  <h2>카테고리별 전국 모아보기</h2>
+  <nav><a href="/category/korean/">한식</a> <a href="/category/japanese/">일식</a> <a href="/category/chinese/">중식</a> <a href="/category/western/">양식</a> <a href="/category/cafes/">2차 카페</a></nav>
   <h2>전국 56개 상권 바로가기</h2>
   <nav>${nat.rows.map(x => `<a href="/${x.w.slug}/">${esc(x.w.place)}(${x.an.overlapPct}%)</a>`).join(' ')}</nav>
   <p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(week)} 주 측정). 모든 수치는 GenRank API v2의 6대 AI 응답을 자동 집계한 결과입니다.</p>
@@ -97,10 +101,50 @@ ${share(p, t, desc, HOME)}${ld({ '@type': 'Report', name: t, url: SITE + p, desc
 </html>
 `;
 }
+const CATS = [
+  { slug: 'korean', label: '한식', test: x => /-korean--/.test(x.q) || (!/-(japanese|chinese|western)--/.test(x.q) && x.dish !== '카페') },
+  { slug: 'japanese', label: '일식', test: x => /-japanese--/.test(x.q) },
+  { slug: 'chinese', label: '중식', test: x => /-chinese--/.test(x.q) },
+  { slug: 'western', label: '양식', test: x => /-western--/.test(x.q) },
+  { slug: 'cafes', label: '2차 카페', isCafe: true },
+];
+function categoryPage(cat, allWalls, week) {
+  const rows = [];
+  for (const { w } of allWalls) {
+    if (cat.isCafe) (w.cafes ?? []).slice(0, 3).forEach(c => rows.push({ w, x: c, href: `/${w.slug}/` }));
+    else w.items.forEach((x, i) => { if (cat.test(x)) rows.push({ w, x, href: `/${w.slug}/shop-${i + 1}/` }); });
+  }
+  const p = `/category/${cat.slug}/`, t = `전국 ${cat.label} AI 추천 모아보기 (${rows.length}곳) | 이건 안 먹을래!`;
+  const desc = `전국 56개 상권에서 GenRank 6대 AI가 추천한 ${cat.label} ${rows.length}곳 목록과 원본 질문 출처(${day(week)} 주).`;
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(t)}</title>
+<meta name="description" content="${esc(desc)}">
+${share(p, t, desc, HOME)}${ld({ '@type': 'ItemList', name: t, url: SITE + p, numberOfItems: rows.length, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<section id="list">
+  <p><a href="/">← 벽보로 돌아가기</a> · <a href="/insights/">전국 AI 편향 리포트</a></p>
+  <p class="brief-kicker">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · ${day(week)} 주 측정</p>
+  <h1>전국 ${esc(cat.label)} AI 추천 모아보기 (${rows.length}곳)</h1>
+  <nav>${CATS.map(c => `<a href="/category/${c.slug}/">${esc(c.label)}</a>`).join(' ')}</nav>
+  <ul class="brief-shops">${rows.slice(0, 60).map(({ w, x, href }) => `<li><a href="${href}"><strong>[${esc(w.place)}] ${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>
+  <p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(week)} 주). 동네별 전체 벽보는 상단 또는 <a href="/insights/">전국 56개 상권 리포트</a>에서 볼 수 있습니다.</p>
+</section>
+</body>
+</html>
+`;
+}
 function page(w, home, meta, nat) {
   const path = home ? '/' : `/${w.slug}/`, title = home ? '이건 안 먹을래! | AI 6곳 추천 동네 맛집·카페 소거 코스' : `${w.place} 뭐 먹지? 이건 안 먹을래!`, dishes = w.items.slice(0, 5).map(i => i.dish).join(', ');
   const an = analyze(w), rank = nat.rankOf[w.slug], diffAvg = an.overlapPct - nat.avgPct;
-  const desc = `${w.place}에서 GenRank 6대 AI가 추천한 맛집 ${w.items.length}곳과 2차 카페 ${w.cafes?.length ?? 0}곳(네이버·글로벌 AI 일치율 ${an.overlapPct}%, 전국 ${rank}위). 싫은 것만 떼면 남는 집으로 결정됩니다. ${dishes} 등.`;
+  const desc = home
+    ? `전국 56개 상권의 GenRank 6대 AI 추천 맛집 ${nat.totalShops}곳·2차 카페 ${nat.totalCafes}곳 중 싫은 것만 떼면 남는 집으로 정해집니다. 기본 ${w.place} 벽보와 전국 AI 편향 리포트를 바로 확인하세요.`
+    : `${w.place}에서 GenRank 6대 AI 중 2곳 이상이 말한 맛집 ${w.items.length}곳과 2차 카페 ${w.cafes?.length ?? 0}곳(네이버·글로벌 AI 일치율 ${an.overlapPct}%, 전국 ${rank}위). 싫은 것만 떼면 남는 집으로 결정됩니다. ${dishes} 등.`;
   const qMain = `places-dining--${w.slug}`;
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -109,14 +153,14 @@ function page(w, home, meta, nat) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(path, title, '싫은 것만 떼 줘. 남는 데로 가자.', w.slug)}${ld({ '@type': 'WebApplication', name: '이건 안 먹을래!', url: SITE + path, description: desc, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', operatingSystem: '모든 브라우저', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isBasedOn: SOURCE, areaServed: w.place })}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c9372c'/%3E%3Cpath d='M9 6h14v20H9z' fill='%23fffdf6'/%3E%3Cpath d='M12 3h8v6h-8z' fill='%23ffd23e'/%3E%3C/svg%3E">
+${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이건 안 먹을래!', url: SITE + path, description: desc, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', operatingSystem: '모든 브라우저', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isBasedOn: SOURCE, areaServed: w.place })}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c9372c'/%3E%3Cpath d='M9 6h14v20H9z' fill='%23fffdf6'/%3E%3Cpath d='M12 3h8v6h-8z' fill='%23ffd23e'/%3E%3C/svg%3E">
 <link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/leaflet/leaflet.css">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div id="app">
-  <header><div class="top"><h1 id="t" tabindex="-1">싫은 것만 떼세요</h1><button class="place" id="place" aria-haspopup="dialog" aria-label="동네 바꾸기, 지금 ${esc(w.place)}">${esc(w.place)}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 5 5"/></svg></button></div><p id="s">AI 6곳에 물어 두 곳 이상이 말한 ${esc(w.place)} 맛집 ${w.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.</p><div id="filters" class="filters" role="group" aria-label="AI 편애로 한 번에 떼기" hidden></div></header>
+  <header><div class="top"><h1 id="t" tabindex="-1">싫은 것만 떼세요</h1><button class="place" id="place" aria-haspopup="dialog" aria-label="동네 바꾸기, 지금 ${esc(w.place)}">${esc(w.place)}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 5 5"/></svg></button></div><p id="s">AI 6곳에 물어 두 곳 이상이 말한 ${esc(w.place)} 맛집 ${w.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.</p><p class="src-bar">출처: <a href="${gen(qMain)}" target="_blank" rel="noopener">GenRank.com</a> · ${day(w.week)} 주 · <a href="#brief">${esc(w.place)} AI 편애 리포트 ↓</a></p><div id="filters" class="filters" role="group" aria-label="AI 편애로 한 번에 떼기" hidden></div></header>
   <main><div id="wall" role="group" aria-label="${esc(w.place)} 가게">${w.items.map((x, i) => `<button class="slot" data-i="${i}" data-n="${esc(x.dish)}" style="--r:${TILT[i]}deg" aria-pressed="false" aria-label="${esc(`${x.dish}, ${x.shop} 떼기`)}"><b${x.shop.length >= 6 ? ' class="long-shop"' : ''} aria-hidden="true"><i${x.dish.length > 3 ? ` class="${x.dish.length > 4 ? 'l5' : 'l4'}"` : ''}>${esc(x.dish)}</i><small>${esc(x.shop)}</small>${x.isNew ? '<em class="stamp new">NEW</em>' : (x.ai >= 6 ? '<em class="stamp">6/6</em>' : '')}</b></button>`).join('')}</div>
   <div id="pass" hidden><svg viewBox="0 0 230 190" aria-hidden="true"><rect x="78" y="8" width="74" height="142" rx="12" fill="#26110d"/><rect x="85" y="20" width="60" height="112" fill="#fffdf6"/><path d="M95 76h34m-13-14 15 14-15 14" fill="none" stroke="#c9372c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 118q38-14 70-4l16 6q9 6 2 14-6 6-16 3l-14-3 28 20q9 9 1 16-7 5-15 0L36 154 0 164z" fill="#ffd9bd"/><path d="M230 78q-34-16-66-6l-18 7q-9 6-3 14 6 6 16 3l16-3-30 18q-9 9-2 16 7 6 16 0l36-20 35 8z" fill="#f0b48d"/></svg></div>
   <div id="why" hidden></div></main>
@@ -133,8 +177,10 @@ ${share(path, title, '싫은 것만 떼 줘. 남는 데로 가자.', w.slug)}${l
       <div><dt>글로벌 AI 단독 픽</dt><dd>${an.globalOnly.length ? `${an.globalOnly.length}곳 (${esc(an.globalOnly.slice(0, 2).map(x => x.shop).join(', '))})` : '없음'}</dd></div>
     </dl>
     <ul class="brief-models">${an.byModel.map(m => `<li><span>${esc(m.name)}</span><strong>${m.count}/${an.total}곳 추천</strong></li>`).join('')}</ul>
-    <h3>${esc(w.place)} 벽보 가게 ${an.total}곳${w.cafes?.length ? ` · 2차 카페 ${w.cafes.length}곳` : ''} 한눈에 보기</h3>
-    <ul class="brief-shops">${w.items.map((x, i) => `<li><a href="/${w.slug}/shop-${i + 1}/"><strong>${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)})</a></p></li>`).join('')}</ul>
+    <h3>${esc(w.place)} 1차 맛집 벽보 ${an.total}곳</h3>
+    <ul class="brief-shops">${w.items.map((x, i) => `<li><a href="/${w.slug}/shop-${i + 1}/"><strong>${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>
+    ${w.cafes?.length ? `<h3>${esc(w.place)} 2차 카페 코스 ${w.cafes.length}곳</h3><ul class="brief-shops">${w.cafes.map(c => `<li><strong>${esc(c.dish)} · ${esc(c.full)}</strong> <span>AI 6곳 중 ${c.ai}곳${c.vibe ? ` · ${esc(c.vibe)}` : ''}</span>${c.say ? `<p>“${esc(c.say.text)}” <cite>— ${esc(c.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(c.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(c.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>` : ''}
+    <p class="cat-nav">카테고리별 전국 모아보기: ${CATS.map(c => `<a href="/category/${c.slug}/">${esc(c.label)}</a>`).join(' · ')}</p>
   </div>
 </section>
 <p class="from">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(w.week)} 주) · <a href="${gen(qMain)}" target="_blank" rel="noopener">${esc(w.place)} 원본 질문</a> · <a href="/insights/">전국 AI 편향 리포트</a> · <a href="/${w.slug}/from/">어떻게 골랐나요</a></p>
@@ -212,6 +258,13 @@ const allWalls = index.map(r => ({ r, w: JSON.parse(read(`data/${r.id}.json`)) }
 const nat = nationalReport(allWalls), homeWeek = index.find(r => r.slug === HOME).week;
 const insHtml = insightsPage(nat, homeWeek); letters += insHtml;
 fs.mkdirSync(here('site/insights/')); fs.writeFileSync(here('site/insights/index.html'), insHtml);
+const catUrls = [];
+for (const c of CATS) {
+  const ch = categoryPage(c, allWalls, homeWeek); letters += ch;
+  fs.mkdirSync(here(`site/category/${c.slug}/`), { recursive: true });
+  fs.writeFileSync(here(`site/category/${c.slug}/index.html`), ch);
+  catUrls.push([`category/${c.slug}/`, homeWeek]);
+}
 for (const { r, w } of allWalls) {
   const html = page(w, false, r, nat); letters += html;
   fs.mkdirSync(here(`site/${r.slug}/`)); fs.writeFileSync(here(`site/${r.slug}/index.html`), html);
@@ -233,7 +286,7 @@ fs.mkdirSync(here('site/og/')); for (const r of index) fs.copyFileSync(here(`og/
 fs.writeFileSync(here('site/404.html'), `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 주소</title><link rel="stylesheet" href="/style.css"><div id="app"><header><h1>없는 동네예요</h1><p><a href="/">벽으로 돌아가기</a></p></header></div></html>`);
 fs.writeFileSync(here('site/vercel.json'), JSON.stringify({ trailingSlash: true, headers: [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'" }, { key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] }] }, null, 1));
 fs.writeFileSync(here('site/robots.txt'), `User-agent: *\nAllow: /\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);
-if (SITE) fs.writeFileSync(here('site/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[['', homeWeek], ['insights/', homeWeek], ...index.flatMap(r => [[r.slug + '/', r.week], [r.slug + '/from/', r.week]]), ...allShopUrls].map(([p, d]) => `<url><loc>${SITE}/${p}</loc><lastmod>${d}</lastmod></url>`).join('')}</urlset>\n`);
+if (SITE) fs.writeFileSync(here('site/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[['', homeWeek], ['insights/', homeWeek], ...catUrls, ...index.flatMap(r => [[r.slug + '/', r.week], [r.slug + '/from/', r.week]]), ...allShopUrls].map(([p, d]) => `<url><loc>${SITE}/${p}</loc><lastmod>${d}</lastmod></url>`).join('')}</urlset>\n`);
 // 글꼴은 화면에 쓰는 글자만 남깁니다(Do Hyeon, SIL OFL 1.1).
 const ttf = here('raw/DoHyeon-Regular.ttf'); fs.mkdirSync(here('raw/'), { recursive: true });
 if (!fs.existsSync(ttf)) { const r = await fetch('https://raw.githubusercontent.com/google/fonts/main/ofl/dohyeon/DoHyeon-Regular.ttf'); if (!r.ok) throw new Error('글꼴을 받지 못함 ' + r.status); fs.writeFileSync(ttf, Buffer.from(await r.arrayBuffer())); }

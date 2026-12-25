@@ -1,6 +1,7 @@
 import { start, add, left, chooseByAi, matchStats, matchAis, AI_MODELS, pack, unpack } from './engine.js';
 const $ = i => document.getElementById(i), TILT = [-2, 1.5, -1, 2, 1, -2, 2, -1.5, -1, 2, -2, 1];
-const here = JSON.parse($('data').textContent);
+let here = { id: '', slug: '', place: '', week: '', items: [] };
+try { here = JSON.parse($('data').textContent); } catch {}
 let wall = here, state, off = new Set(), step = 'turn', said = '', aiDuel = null;
 let phase = 'dining', dinnerItem = null, cafeState = null;
 
@@ -182,16 +183,24 @@ function why(x, idx) {
     nodes.push(bench);
   }
   if (x.say?.text) {
-    const q = el('blockquote', '', 'quote'), meta = el('span', '', 'q-meta');
-    meta.append(el('cite', x.say.ai ? `— ${x.say.ai}` : ''));
-    if (x.q) {
-      const src = el('a', '출처: GenRank.com 원본 질문 ↗', 'q-src');
-      src.href = `https://www.genrank.com/ko-kr/q/${encodeURIComponent(x.q)}`; src.target = '_blank'; src.rel = 'noopener';
-      meta.append(src);
-    }
-    q.append(document.createTextNode(`“${x.say.text}”`), meta);
+    const q = el('blockquote', '', 'quote');
+    q.append(document.createTextNode(`“${x.say.text}”`), el('span', x.say.ai ? `— ${x.say.ai}` : '', 'q-meta'));
     nodes.push(q);
   }
+  const srcBar = el('p', '', 'why-src');
+  srcBar.append(document.createTextNode(`출처: GenRank.com (${wall.week} 주) · `));
+  if (isCafe && dinnerItem.q) {
+    const a1 = el('a', '1차 원본 질문 ↗', 'q-src'); a1.href = `https://www.genrank.com/ko-kr/q/${encodeURIComponent(dinnerItem.q)}`; a1.target = '_blank'; a1.rel = 'noopener';
+    srcBar.append(a1, document.createTextNode(' · '));
+  }
+  if (x.q) {
+    const a2 = el('a', isCafe ? '2차 카페 원본 질문 ↗' : '원본 질문 보기 ↗', 'q-src'); a2.href = `https://www.genrank.com/ko-kr/q/${encodeURIComponent(x.q)}`; a2.target = '_blank'; a2.rel = 'noopener';
+    srcBar.append(a2);
+  } else {
+    const homeLink = el('a', 'GenRank.com ↗', 'q-src'); homeLink.href = 'https://www.genrank.com/ko-kr'; homeLink.target = '_blank'; homeLink.rel = 'noopener';
+    srcBar.append(homeLink);
+  }
+  nodes.push(srcBar);
   const links = el('p', '', 'links');
   if (isCafe) {
     const m1 = el('a', '1차 지도', 'map'), m2 = el('a', '2차 카페 지도', 'map');
@@ -256,9 +265,9 @@ async function saveCard(x, dinner = null) {
     ctx.fillStyle = '#26110d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const cardMain = dinner ? x.shop : x.dish, cardSub = dinner ? `1차 ${dinner.shop} → 2차 카페` : x.shop;
     ctx.font = `400 ${cardMain.length > 5 ? 68 : (cardMain.length > 4 ? 86 : 112)}px "Do Hyeon", sans-serif`;
-    ctx.fillText(cardMain, 0, -45);
+    ctx.fillText(cardMain, 0, -45, 440);
     ctx.fillStyle = '#7a2018'; ctx.font = `400 ${cardSub.length > 10 ? 34 : 46}px "Do Hyeon", sans-serif`;
-    ctx.fillText(cardSub, 0, 92);
+    ctx.fillText(cardSub, 0, 92, 440);
     if (x.ai >= 6 || x.isNew) {
       ctx.save(); ctx.translate(-158, 192); ctx.rotate(-0.16);
       ctx.strokeStyle = x.isNew ? '#1b4d89' : '#c9372c'; ctx.lineWidth = 5; ctx.strokeRect(-58, -24, 116, 48);
@@ -273,9 +282,9 @@ async function saveCard(x, dinner = null) {
       ? `1차 ${dinner.full} → 2차 ${x.full} (AI ${x.ai ?? 2}/6 추천)`
       : (aiDuel ? `내 소울메이트 AI: ${aiDuel.best.name} (${aiDuel.best.pct}% 일치)`
         : (matchStats(state) ? `우리 입맛 궁합 ${matchStats(state).score}% · ${x.ai >= 6 ? 'AI 6곳 만장일치' : `AI 6곳 중 ${x.ai ?? 2}곳 추천`}` : (x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집`)));
-    ctx.fillText(badge, 72, 944);
+    ctx.fillText(badge, 72, 944, W - 144);
     ctx.fillStyle = '#fff'; ctx.font = '400 50px "Do Hyeon", sans-serif';
-    ctx.fillText(x.full, 72, 994);
+    ctx.fillText(x.full, 72, 994, W - 144);
     if (x.say?.text) {
       ctx.fillStyle = '#f6ead9'; ctx.font = '400 28px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
       const quoteText = `“${x.say.text}”`, maxW = W - 144;
@@ -398,7 +407,7 @@ async function open() {
     if (!got && location.hash.length > 1) $('n').textContent = '링크가 잘려서 새로 시작해요.';
   } catch (err) {
     clearTimeout(slowTimer);
-    wall = here; $('wall').hidden = $('why').hidden = true;
+    wall = here; $('wall').hidden = $('why').hidden = true; if ($('filters')) $('filters').hidden = true;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const detail = offline ? '인터넷 연결이 끊겨 있어요. 연결 후 다시 눌러 주세요.'
       : err?.name === 'TimeoutError' ? '응답이 너무 오래 걸려 멈췄어요. 다시 시도해 주세요.'

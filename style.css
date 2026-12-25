@@ -10,6 +10,7 @@ header{padding:18px 20px 4px;max-width:760px;width:100%;margin:auto}
 h1,h2,h3,.go,.slot b,.big{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400}
 h1{font-size:clamp(29px,8.2vw,48px);line-height:1.1;margin:0;text-wrap:balance}h1:focus{outline:0}
 header p{margin:5px 0 0}
+.src-bar{margin:6px 0 0;font-size:13px;opacity:.92}.src-bar a{text-decoration:underline;text-underline-offset:3px}
 .filters{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .chip{font:400 14px/1 "Do Hyeon",sans-serif;padding:7px 12px;border:1.5px solid color-mix(in srgb,var(--on) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--foot) 35%,transparent);color:var(--on);cursor:pointer;transition:transform .12s,background .15s}
 .chip:hover,.chip:focus-visible{background:var(--go);color:var(--ink);border-color:var(--go);outline:0}
@@ -66,9 +67,10 @@ main{display:grid;align-content:center;padding:16px 18px 40px;max-width:760px;wi
 @keyframes jury-tilt{0%,100%{transform:rotate(0deg)}30%{transform:rotate(10deg)}70%{transform:rotate(-8deg)}}
 @keyframes jury-q{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.12)}}
 #why .quote{margin:0 0 16px;padding:13px 16px;border-radius:10px;background:color-mix(in srgb,var(--foot) 62%,transparent);color:var(--on);font-size:15px;line-height:1.55;text-align:left}
-#why .q-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin-top:8px}
-#why .quote cite{font-size:13px;font-weight:700;color:var(--go)}
-#why .quote .q-src{font-size:12px;color:color-mix(in srgb,var(--on) 78%,transparent);text-decoration:underline;text-underline-offset:3px}
+#why .q-meta{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--go);text-align:right}
+#why .why-src{margin:0 0 14px;font-size:13px;opacity:.92}
+#why .why-src a{color:var(--go);text-decoration:underline;text-underline-offset:3px}
+.cat-nav{margin:24px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent);font-size:14px}.cat-nav a{color:var(--red);font-weight:700;text-decoration:underline}
 #why .links{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:6px}
 #why .map{display:inline-block;padding:11px 18px;border-radius:8px;background:var(--on);color:#26110d;text-decoration:none;font-weight:700}
 #why .copy-plan,#why .detail-link{display:inline-block;padding:11px 15px;border-radius:8px;background:color-mix(in srgb,var(--foot) 48%,transparent);color:var(--on);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--on) 55%,transparent);border:0;font:700 15px/1.2 inherit;text-decoration:none;cursor:pointer}
@@ -116,7 +118,7 @@ footer p{margin:0;flex:1 1 180px;min-width:0}
 cite{font-style:normal;font-weight:700;font-size:15px}.src{font-size:15px}#list a{color:inherit}
 #list nav a{display:inline-block;padding:9px 10px 9px 0}
 @media(max-width:374px){.go{font-size:20px;padding:10px 16px}.go.sub{font-size:16px;padding:10px 11px}.btns{gap:7px}}
-@media(prefers-reduced-motion:reduce){.slot b{transition:none}}
+@media(prefers-reduced-motion:reduce){.slot b,#why .juror svg,#why .juror .head-tilt,#why .juror .qmark{transition:none;animation:none}}
 .place{font:400 20px/1 "Do Hyeon",sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 13px;color:var(--ink);background:var(--go);border:0;border-radius:8px;cursor:pointer;white-space:nowrap}.place svg,#near svg{width:18px;height:18px;flex:none}
 .place:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .from{margin:0;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:14px;color:#fff;background:var(--foot)}.from a{color:inherit;display:inline-block;padding:4px 0}

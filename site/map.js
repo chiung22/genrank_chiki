@@ -23,7 +23,7 @@ async function draw() {
   map = L.map('map', { zoomControl: false, minZoom: 6, maxZoom: 16, maxBounds: [[32, 123], [40, 133]] }).setView(now.at, 11); L.control.zoom({ position: 'bottomright', zoomInTitle: '크게', zoomOutTitle: '작게' }).addTo(map); map.attributionControl.setPrefix(false);
   const done = () => mapEl.classList.remove('loading');
   const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-  tiles.once('load', done); setTimeout(done, 3500);
+  tiles.once('load', done); tiles.on('tileerror', () => { done(); if (!$('msg').textContent) $('msg').textContent = '지도 그림 일부를 못 불러왔어요. 동네 이름 검색은 바로 됩니다.'; }); setTimeout(done, 3500);
   pins = [now, ...data.walls.filter(w => w !== now)].map(w => { const e = document.createElement('span'); e.textContent = w.place; const p = L.marker(w.at, { icon: L.divIcon({ className: 'pin' + (w === now ? ' now' : ''), html: e, iconSize: [0, 0] }), title: w.place, alt: w.place, riseOnHover: true }).addTo(map); p.on('click', () => p.getElement().classList.contains('dot') && map.getZoom() < 12 ? map.setView(w.at, map.getZoom() + 2) : go(w.slug)); return p; });
   map.on('zoomend', tidy); tidy();
 }
@@ -45,6 +45,7 @@ async function open() {
     clearTimeout(mapSlow);
   } catch (err) {
     clearTimeout(slow);
+    $('map')?.classList.remove('loading');
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     $('msg').textContent = data ? '지도를 못 불러왔어요. 동네 이름 검색은 바로 됩니다.'
       : (offline ? '인터넷이 끊겨 동네 자료를 못 불러왔어요.' : err?.name === 'TimeoutError' ? '응답이 너무 오래 걸려요. 닫고 다시 열어 주세요.' : '동네 자료를 못 불러왔어요. 닫고 다시 열어 주세요.');

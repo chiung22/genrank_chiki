@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { thisWeek } from './week.mjs';
 const u = f => new URL('site/' + f, import.meta.url), read = f => fs.readFileSync(u(f), 'utf8'), index = JSON.parse(fs.readFileSync(new URL('data/index.json', import.meta.url)));
-const pages = ['', 'insights/', ...index.flatMap(r => [r.slug + '/', r.slug + '/from/', ...Array.from({ length: r.size }, (_, i) => `${r.slug}/shop-${i + 1}/`)])];
+const CATS = ['korean', 'japanese', 'chinese', 'western', 'cafes'];
+const pages = ['', 'insights/', ...CATS.map(c => `category/${c}/`), ...index.flatMap(r => [r.slug + '/', r.slug + '/from/', ...Array.from({ length: r.size }, (_, i) => `${r.slug}/shop-${i + 1}/`)])];
 const one = (h, re) => { const m = [...h.matchAll(re)]; assert.equal(m.length, 1, String(re)); return m[0][1]; };
 test('한 주는 한국 시간 일요일에 시작한다', () => { assert.equal(thisWeek(new Date('2026-12-25T10:00:00Z')), '2026-12-20'); assert.equal(thisWeek(new Date('2026-12-26T14:59:00Z')), '2026-12-20'); assert.equal(thisWeek(new Date('2026-12-26T15:00:00Z')), '2026-12-27'); });
 test('페이지마다 제목, 설명, 대표 주소가 다르고 공유 그림이 있다', () => {

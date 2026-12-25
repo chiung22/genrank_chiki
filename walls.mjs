@@ -112,7 +112,14 @@ export function buildCafes(cafeRaw, place) {
     return { dish: kind, vibe, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } };
   });
 }
-export const short = (name, place) => name.replace(/\s*\(.*?\)/g, '').replace(new RegExp(`\\s+(더)?${place}(\\S*점)?$|\\s+\\S*(본점|직영점|점)$`), '').trim() || name;
+export const short = (name, place) => {
+  const ko = /^[A-Za-z0-9\s&.'\-]+\(([가-힣][^)]*)\)/.exec(name);
+  const base = ko ? ko[1].trim() : name.replace(/\s*\(.*?\)/g, '');
+  return base.replace(new RegExp(`\\s+(더)?${place}(\\S*점)?$|\\s+\\S*(본점|직영점|점)$`), '').trim() || name;
+};
+const dishCat = d => (/^(오마카세|초밥|돈카츠|라멘|철판요리|소바|우동|텐동|덮밥|회|야키토리|이자카야|일식)$/.test(d) ? 'japanese'
+  : /^(마라탕|훠궈|양꼬치|딤섬|만두|베이징덕|짬뽕|짜장면|탕수육|중화비빔밥|중국요리)$/.test(d) ? 'chinese'
+  : /^(피자|파스타|햄버거|스테이크|오므라이스|타코|브런치|프랑스요리|스페인요리|양식)$/.test(d) ? 'western' : 'korean');
 const file = u => JSON.parse(fs.readFileSync(u));
 if (process.argv[1]?.endsWith('walls.mjs')) {
   const look = process.argv.slice(2), index = []; fs.mkdirSync(OUT, { recursive: true });
@@ -128,7 +135,7 @@ if (process.argv[1]?.endsWith('walls.mjs')) {
     const prevMeta = old.find(o => o.slug === r.slug && o.week < week), prevWall = prevMeta && read(prevMeta.id + '.json', null);
     const prevSet = prevWall ? new Set(prevWall.items.map(x => stem(x.full, place))) : null;
     const cafeSrc = new URL(r.slug + '-cafes.json', RAW), cafes = fs.existsSync(cafeSrc) ? buildCafes(file(cafeSrc), place) : [];
-    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map(s => { const q = s.say, at = s.qs.find(x => /-(korean|japanese|chinese|western)--/.test(x)) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; return { dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
+    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map(s => { const q = s.say, cat = dishCat(s.dish), at = s.qs.find(x => x.includes(`-${cat}--`)) ?? s.qs.find(x => x.startsWith('places-dining--')) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; return { dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
     fs.writeFileSync(new URL(id + '.json', OUT), JSON.stringify({ id, slug: r.slug, place, week, items, ...(cafes.length ? { cafes } : {}) }));
     index.push({ slug: r.slug, place, id, week, area: (r.level === 'sido' ? r : by[r.parent_id])?.name_ko ?? r.name_ko, count: S.length, size: W.length });
   }
