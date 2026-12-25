@@ -54,6 +54,7 @@
 GET https://www.genrank.com/api/v2/regions?language=ko
 GET https://www.genrank.com/api/v2/categories/places-dining/questions?language=ko&limit=200&region_id={region_slug}
 GET https://www.genrank.com/api/v2/questions/results?language=ko&region_id={region_slug}&slugs={question_slugs}
+GET https://www.genrank.com/api/v2/questions/results?language=ko&region_id={region_slug}&slugs=places-cafes--{region_slug}
 ```
 
 ## 직접 돌리기
