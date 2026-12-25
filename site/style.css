@@ -38,13 +38,13 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 .slot[aria-pressed=true] b{transform:translateY(90vh) rotate(38deg);opacity:0;pointer-events:none}.slot[aria-pressed=true]::after{opacity:0}
 .slot:focus-visible{outline:4px solid var(--go);outline-offset:4px}
 .one .slot{border:0}.one .slot b{outline:6px solid var(--go)}.one .slot i{font-size:38px}.one .slot i.l5{font-size:30px}.one .slot small{font-size:16px}.one .slot b.long-shop small{font-size:13px}.one .stamp{font-size:13px;padding:2px 5px;left:6px;bottom:6px}
-.slot.cafe-slot{aspect-ratio:1/1.26}
+.slot.cafe-slot{aspect-ratio:1/1.1}
 .slot.cafe-slot b{writing-mode:horizontal-tb;text-orientation:mixed;padding:12px 8px 8px;text-align:center;gap:4px}
 .slot.cafe-slot .art-box{display:block;line-height:0}
-.slot.cafe-slot .c-art{width:clamp(46px,12vw,72px);height:auto;display:block;margin:0 auto}
-.slot.cafe-slot small{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:12px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
-.slot.cafe-slot i{font-size:clamp(13px,3.2vw,17px);line-height:1.18;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.slot.cafe-slot .vibe{font:700 12px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot.cafe-slot .c-art{width:clamp(60px,18vw,84px);height:auto;display:block;margin:0 auto}
+.slot.cafe-slot small{display:inline-block;padding:3px 9px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:14px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
+.slot.cafe-slot i{font-size:clamp(16px,4.8vw,20px);line-height:1.18;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot.cafe-slot .vibe{font:700 13px/1.25 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .one .slot.cafe-slot .c-art{width:68px}
 .one .slot.cafe-slot i{font-size:17px;line-height:1.18}
 .one .slot.cafe-slot small{font-size:12px;padding:2px 8px}
@@ -87,22 +87,22 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 .split-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 24px;margin:12px 0 24px}
 #brief{background:var(--page);color:var(--text);padding:34px 20px 38px;border-top:5px solid var(--foot)}
 .brief-in{max-width:760px;margin:auto}
-.brief-kicker{margin:0 0 6px;font-size:13px;opacity:.8}.brief-kicker a{color:var(--red);font-weight:700}
+.brief-kicker{margin:0 0 6px;font-size:14px}.brief-kicker a{color:var(--red);font-weight:700}
 #brief h2{font-size:clamp(24px,5vw,32px);margin:0 0 10px;color:var(--red)}
 #brief h3{font-size:21px;margin:26px 0 12px}
 .brief-lead{margin:0 0 18px;font-size:16px;line-height:1.6}
 .facts{margin:0 0 22px;padding:12px 0;border-top:2px solid var(--text);border-bottom:1px solid color-mix(in srgb,var(--text) 25%,transparent);display:grid;gap:8px}
-.facts>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:4px 0}
-.facts dt{font-size:15px;opacity:.85}
+.facts>div{padding:4px 0}
+.facts dt{font-size:15px}
 .facts dd{margin:0;font:400 20px/1.2 "Do Hyeon",sans-serif;color:var(--red)}
 .brief-models{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px 20px}
-.brief-models li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed color-mix(in srgb,var(--text) 22%,transparent);font-size:14px}
+.brief-models li strong{white-space:nowrap}.brief-models li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed color-mix(in srgb,var(--text) 22%,transparent);font-size:14px}
 .brief-shops{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px 24px}
 .brief-shops li{padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
 .brief-shops li a{color:var(--text);text-decoration:none}.brief-shops li a:hover{text-decoration:underline;color:var(--red)}
-.brief-shops li span{margin-left:6px;font-size:13px;color:var(--red);font-weight:700}
+.brief-shops li span{margin-left:6px;white-space:nowrap;font-size:13px;color:var(--red);font-weight:700}
 .brief-shops li p{margin:5px 0 0;font-size:14px;line-height:1.5}
-.brief-shops .mini-src{margin-top:4px;font-size:12px;opacity:.78}.brief-shops .mini-src a{text-decoration:underline}
+.brief-shops .mini-src{margin-top:6px;font-size:14px}.brief-shops .mini-src a{text-decoration:underline}
 .shop-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
 #list a.map-btn{display:inline-block;padding:11px 18px;border-radius:8px;background:#c9372c;color:#fff;text-decoration:none;font-weight:700}
 #list a.src-btn{display:inline-block;padding:11px 16px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--text) 35%,transparent);color:var(--text);text-decoration:none;font-weight:700}
@@ -126,8 +126,9 @@ footer>div{max-width:720px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;
 cite{font-style:normal;font-weight:700;font-size:15px}.src{font-size:15px}#list a{color:inherit}
 #list nav a{display:inline-block;padding:9px 10px 9px 0}
 @media(max-width:480px){footer{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}footer>div{gap:8px 10px}.btns{width:100%;margin-left:0;gap:6px;justify-content:flex-end}.go{font-size:17px;min-height:46px;padding:8px 13px}.go.sub{font-size:14.5px;min-height:46px;padding:8px 10px}footer .solo{flex-wrap:nowrap}.solo .now{flex:1 1 0}.solo .btns{width:auto;flex:none}.now p{font-size:15px;line-height:1.35}#faces{gap:2px}#faces svg{width:27px;height:24px}}
+@media(max-width:375px){.slot.cafe-slot{aspect-ratio:1/1.32}.slot.cafe-slot .c-art{width:52px}.slot.cafe-slot .vibe{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.slot b,#faces svg,#why .juror svg,#why .juror .head-tilt,#why .juror .qmark{transition:none;animation:none}}
-.place{font:400 20px/1 "Do Hyeon",sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 13px;color:var(--ink);background:var(--go);border:0;border-radius:8px;cursor:pointer;white-space:nowrap}.place svg,#near svg{width:18px;height:18px;flex:none}
+.place{flex:none;font:400 20px/1 "Do Hyeon",sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 13px;color:var(--ink);background:var(--go);border:0;border-radius:8px;cursor:pointer;white-space:nowrap}.place svg,#near svg{width:18px;height:18px;flex:none}
 .place:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .from{margin:0;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:14px;color:#fff;background:var(--foot)}.from a{color:inherit;display:inline-block;padding:4px 0}
 #find{width:min(100%,720px);height:min(100dvh,820px);max-width:none;max-height:none;margin:auto;padding:0;border:0;background:var(--page);color:var(--text)}#find[open]{display:flex;flex-direction:column}#find::backdrop{background:#1b0705b3}
