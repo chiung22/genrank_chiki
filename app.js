@@ -18,6 +18,20 @@ function recordHate(indices) {
     localStorage.setItem('hate_dishes', JSON.stringify(top));
   } catch {}
 }
+function cafeIllust(dish = '', vibe = '') {
+  const s = `${dish} ${vibe}`;
+  const wrap = inner => `<svg class="c-art" viewBox="0 0 84 56" aria-hidden="true">${inner}</svg>`;
+  if (/오션뷰|바다/.test(s)) return wrap(`<rect x="6" y="6" width="72" height="44" rx="10" fill="#dff4ff" stroke="#26110d" stroke-width="2.4"/><circle cx="62" cy="18" r="7" fill="#ffd23e" stroke="#26110d" stroke-width="2.2"/><path d="M6 34 Q20 27 34 34 T62 34 T78 34 L78 44 Q78 50 72 50 L12 50 Q6 50 6 44 Z" fill="#4aa8ff" stroke="#26110d" stroke-width="2.2"/><path d="M16 42 Q26 38 36 42 T56 42" fill="none" stroke="#fffdf6" stroke-width="2.4" stroke-linecap="round"/>`);
+  if (/한옥|고즈넉/.test(s)) return wrap(`<path d="M10 26 Q42 8 74 26 L68 30 Q42 17 16 30 Z" fill="#4f5d75" stroke="#26110d" stroke-width="2.4" stroke-linejoin="round"/><rect x="20" y="28" width="44" height="22" fill="#f6ead9" stroke="#26110d" stroke-width="2.4"/><rect x="33" y="34" width="18" height="16" fill="#ffd23e" stroke="#26110d" stroke-width="2.2"/><path d="M42 34 V50 M33 42 H51" stroke="#26110d" stroke-width="1.8"/>`);
+  if (/폐공장|빈티지|갤러리/.test(s)) return wrap(`<rect x="12" y="10" width="60" height="40" rx="6" fill="#d97757" stroke="#26110d" stroke-width="2.4"/><path d="M26 50 V26 A16 16 0 0 1 58 26 V50 Z" fill="#fffdf6" stroke="#26110d" stroke-width="2.4"/><path d="M42 10 V50 M26 32 H58" stroke="#26110d" stroke-width="2"/><circle cx="42" cy="22" r="4" fill="#ffd23e" stroke="#26110d" stroke-width="1.8"/>`);
+  if (/루프탑|정원|자연/.test(s)) return wrap(`<rect x="6" y="8" width="72" height="42" rx="10" fill="#e8f8ea" stroke="#26110d" stroke-width="2.4"/><circle cx="28" cy="28" r="12" fill="#03c75a" stroke="#26110d" stroke-width="2.4"/><circle cx="44" cy="24" r="10" fill="#10a37f" stroke="#26110d" stroke-width="2.4"/><path d="M28 40 V50 M44 34 V50" stroke="#7a3e20" stroke-width="3.2" stroke-linecap="round"/><circle cx="64" cy="18" r="5.5" fill="#ffd23e" stroke="#26110d" stroke-width="2"/>`);
+  if (/소금빵|베이커리|베이글|도넛/.test(s)) return wrap(`<path d="M14 38 C14 22 30 14 42 14 C54 14 70 22 70 38 C70 46 60 48 42 48 C24 48 14 46 14 38 Z" fill="#f3a847" stroke="#26110d" stroke-width="2.5"/><path d="M28 19 Q32 32 28 46 M42 15 V47 M56 19 Q52 32 56 46" fill="none" stroke="#9b5614" stroke-width="2.2" stroke-linecap="round"/><circle cx="67" cy="13" r="3" fill="#ffd23e"/><circle cx="18" cy="15" r="2.5" fill="#ffd23e"/>`);
+  if (/케이크|파이|와플|구움과자|디저트|빙수/.test(s)) return wrap(`<path d="M16 46 L16 26 L68 18 L68 46 Z" fill="#ffe4b5" stroke="#26110d" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 33 L68 27" stroke="#c9372c" stroke-width="4"/><path d="M16 26 L68 18 L68 24 L16 31 Z" fill="#fffdf6" stroke="#26110d" stroke-width="2"/><circle cx="44" cy="14" r="6.5" fill="#c9372c" stroke="#26110d" stroke-width="2.2"/><path d="M44 7 Q48 4 51 8" fill="none" stroke="#03c75a" stroke-width="2.4" stroke-linecap="round"/>`);
+  if (/티하우스|차/.test(s)) return wrap(`<path d="M22 24 H62 V35 C62 45 53 50 42 50 C31 50 22 45 22 35 Z" fill="#68c17a" stroke="#26110d" stroke-width="2.4"/><path d="M62 28 H68 C72 28 72 39 68 39 H61" fill="none" stroke="#26110d" stroke-width="2.4"/><path d="M34 18 Q32 12 36 8 M44 17 Q42 11 46 7 M52 18 Q50 12 54 8" fill="none" stroke="#7a5248" stroke-width="2.2" stroke-linecap="round"/>`);
+  if (/브런치/.test(s)) return wrap(`<ellipse cx="42" cy="34" rx="30" ry="16" fill="#fffdf6" stroke="#26110d" stroke-width="2.4"/><path d="M24 32 C22 24 36 22 44 26 C54 22 62 30 56 38 C50 44 28 42 24 32 Z" fill="#fff" stroke="#26110d" stroke-width="2"/><circle cx="40" cy="33" r="6.5" fill="#ffd23e" stroke="#26110d" stroke-width="2"/>`);
+  if (/로스터리|에스프레소/.test(s)) return wrap(`<path d="M24 22 H56 L51 48 H29 Z" fill="#7a3e20" stroke="#26110d" stroke-width="2.4" stroke-linejoin="round"/><path d="M56 26 H63 C67 26 67 38 62 38 H54" fill="none" stroke="#26110d" stroke-width="2.4"/><path d="M33 16 Q31 11 35 7 M42 15 Q40 10 44 6 M50 16 Q48 11 52 7" fill="none" stroke="#c9372c" stroke-width="2.3" stroke-linecap="round"/>`);
+  return wrap(`<path d="M22 22 H58 V36 C58 45 50 50 40 50 C30 50 22 45 22 36 Z" fill="#ffd23e" stroke="#26110d" stroke-width="2.4"/><path d="M58 26 H65 C70 26 70 39 65 39 H57" fill="none" stroke="#26110d" stroke-width="2.4"/><path d="M40 31 C37 27 31 29 33 34 C35 38 40 41 40 41 C40 41 45 38 47 34 C49 29 43 27 40 31 Z" fill="#c9372c"/><path d="M34 15 Q32 10 36 6 M46 15 Q44 10 48 6" fill="none" stroke="#7a5248" stroke-width="2.2" stroke-linecap="round"/>`);
+}
 function paper(i, on) {
   const x = curItems()[i], isCafe = phase === 'cafe';
   const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? (x.dish || '감성 카페') : x.shop;
@@ -25,7 +39,8 @@ function paper(i, on) {
   if (!isCafe && mainTxt.length > 3) big.className = mainTxt.length > 4 ? 'l5' : 'l4';
   b.dataset.i = i; b.dataset.n = isCafe ? `${subTxt} · ${mainTxt}` : mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
   if (isCafe) {
-    p.append(el('small', subTxt), big);
+    const art = el('span', '', 'art-box'); art.innerHTML = cafeIllust(subTxt, x.vibe);
+    p.append(art, big, el('small', subTxt));
     if (x.vibe) p.append(el('span', x.vibe, 'vibe'));
   } else p.append(big, el('small', subTxt));
   if (x.isNew || x.ai >= 6) p.append(el('em', x.isNew ? 'NEW' : '6/6', x.isNew ? 'stamp new' : 'stamp'));

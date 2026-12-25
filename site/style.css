@@ -35,13 +35,16 @@ main{display:grid;align-content:center;padding:16px 18px 40px;max-width:760px;wi
 .slot[aria-pressed=true] b{transform:translateY(90vh) rotate(38deg);opacity:0;pointer-events:none}.slot[aria-pressed=true]::after{opacity:0}
 .slot:focus-visible{outline:4px solid var(--go);outline-offset:4px}
 .one .slot{border:0}.one .slot b{outline:7px solid var(--go)}.one .slot i{font-size:46px}.one .slot i.l5{font-size:36px}.one .slot small{font-size:19px}.one .slot b.long-shop small{font-size:15px}.one .stamp{font-size:14px;padding:3px 6px;left:8px;bottom:8px}
-.slot.cafe-slot b{writing-mode:horizontal-tb;text-orientation:mixed;padding:18px 10px 12px;text-align:center;gap:6px}
-.slot.cafe-slot small{display:inline-block;padding:3px 9px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:12px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
-.slot.cafe-slot i{font-size:clamp(15px,3.8vw,20px);line-height:1.2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-.slot.cafe-slot .vibe{font:700 11px/1.25 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all}
-.one .slot.cafe-slot i{font-size:21px;line-height:1.25}
-.one .slot.cafe-slot small{font-size:13px;padding:4px 10px}
-.one .slot.cafe-slot .vibe{font-size:12px}
+.slot.cafe-slot b{writing-mode:horizontal-tb;text-orientation:mixed;padding:14px 8px 10px;text-align:center;gap:4px}
+.slot.cafe-slot .art-box{display:block;line-height:0}
+.slot.cafe-slot .c-art{width:clamp(54px,13vw,76px);height:auto;display:block;margin:0 auto}
+.slot.cafe-slot small{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:11px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
+.slot.cafe-slot i{font-size:clamp(14px,3.4vw,18px);line-height:1.18;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.slot.cafe-slot .vibe{font:700 10.5px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all}
+.one .slot.cafe-slot .c-art{width:84px}
+.one .slot.cafe-slot i{font-size:19px;line-height:1.2}
+.one .slot.cafe-slot small{font-size:12px;padding:3px 9px}
+.one .slot.cafe-slot .vibe{font-size:11.5px}
 #why{max-width:540px;margin:24px auto 0;text-align:center}#why p{margin:0 0 10px}#why .big{font-size:28px;line-height:1.2}
 #why .ai-badge{display:inline-block;margin:0 0 12px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--foot) 70%,transparent);color:var(--go);font:400 16px/1.2 "Do Hyeon",sans-serif;letter-spacing:.02em}
 #why .ai-badge.unanimous{background:var(--go);color:var(--ink)}
