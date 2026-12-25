@@ -24,6 +24,43 @@ export function chooseByAi(state, wallItems, random = Math.random) {
   return { ...state, pick: top[Math.floor(random() * top.length)] };
 }
 
+export function matchStats(state) {
+  if (state.people < 2 || !state.count.length) return null;
+  const bothOut = [], bothIn = [];
+  state.count.forEach((n, i) => { if (n === 0) bothIn.push(i); else if (n === state.people) bothOut.push(i); });
+  const score = Math.round(((bothIn.length + bothOut.length) / state.count.length) * 100);
+  return { score, bothIn, bothOut };
+}
+
+export const AI_MODELS = [
+  { key: 'gpt', name: 'ChatGPT', group: 'global' },
+  { key: 'claude', name: 'Claude', group: 'global' },
+  { key: 'gemini', name: 'Gemini', group: 'global' },
+  { key: 'google', name: '구글 AI', group: 'global' },
+  { key: 'ntab', name: '네이버 탭', group: 'naver' },
+  { key: 'nbrief', name: '네이버 브리핑', group: 'naver' },
+];
+
+export function matchAis(offSet, wallItems) {
+  const off = new Set(offSet), total = wallItems.length;
+  if (!total || !wallItems.some(x => Array.isArray(x.ais) && x.ais.length)) return null;
+  const scores = AI_MODELS.map(m => {
+    let agree = 0, killedRec = 0, keptRec = 0, totalRec = 0;
+    wallItems.forEach((x, i) => {
+      const rec = (x.ais ?? []).includes(m.key), peeled = off.has(i);
+      if (rec) { totalRec++; if (peeled) killedRec++; else keptRec++; }
+      if ((rec && !peeled) || (!rec && peeled)) agree++;
+    });
+    return { ...m, pct: Math.round((agree / total) * 100), killedRec, keptRec, totalRec };
+  }).sort((a, b) => b.pct - a.pct || b.keptRec - a.keptRec);
+  const best = scores[0], worst = scores[scores.length - 1];
+  const kept = wallItems.map((_, i) => i).filter(i => !off.has(i));
+  const bestKept = kept.filter(i => (wallItems[i].ais ?? []).includes(best.key));
+  const pool = bestKept.length ? bestKept : kept;
+  const pick = pool.sort((a, b) => (wallItems[b].ai ?? 0) - (wallItems[a].ai ?? 0))[0] ?? 0;
+  return { best, worst, scores, pick };
+}
+
 // 링크: #벽이름.사람수.떼인수들.뽑힌번호   예) #sample.1.010000000100.
 export const pack = (wall, s) => `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}`;
 

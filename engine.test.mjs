@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { start, add, left, choose, chooseByAi, pack, unpack } from './engine.js';
+import { start, add, left, choose, chooseByAi, matchStats, matchAis, pack, unpack } from './engine.js';
 test('아무도 안 뗀 것만 남는다', () => { const s = add(add(start(4), [0]), [0, 2]); assert.deepEqual(left(s), { items: [1, 3], agreed: true }); });
 test('다 떼였으면 가장 적게 떼인 것이 남는다', () => { const s = add(add(start(3), [0, 1]), [0, 2]); assert.deepEqual(left(s), { items: [1, 2], agreed: false }); });
 test('세 명 이상도 된다', () => { let s = start(5); for (const o of [[0], [1], [2], [3]]) s = add(s, o); assert.deepEqual(left(s).items, [4]); assert.equal(s.people, 4); });
@@ -14,6 +14,23 @@ test('AI 심판은 최고 합의 수가 동점이면 그중에서 고른다', ()
   const wall = [{ ai: 6 }, { ai: 5 }, { ai: 3 }, { ai: 5 }];
   assert.equal(chooseByAi(s, wall, () => 0).pick, 1);
   assert.equal(chooseByAi(s, wall, () => .99).pick, 3);
+});
+test('입맛 궁합은 둘 다 남긴 것과 둘 다 뗀 것 비율로 계산한다', () => {
+  const s = add(add(start(4), [0, 1]), [0, 2]);
+  assert.deepEqual(matchStats(s), { score: 50, bothIn: [3], bothOut: [0] });
+});
+test('AI 6명 대결은 내가 남긴 집을 추천한 AI를 최고 궁합으로 뽑는다', () => {
+  const wall = [
+    { ai: 3, ais: ['gpt', 'claude'] },
+    { ai: 3, ais: ['gpt', 'claude'] },
+    { ai: 4, ais: ['ntab', 'nbrief'] },
+    { ai: 2, ais: ['ntab', 'nbrief'] },
+  ];
+  const res = matchAis([0, 1], wall);
+  assert.equal(res.best.key, 'ntab');
+  assert.equal(res.best.pct, 100);
+  assert.equal(res.worst.key, 'claude');
+  assert.equal(res.pick, 2);
 });
 test('링크로 보냈다가 그대로 되돌아온다', () => { for (const s of [add(start(12), [1, 9]), choose(add(add(start(12), [1]), [2]), () => .5)]) assert.deepEqual(unpack('#' + pack('sample', s)), { wall: 'sample', state: s }); });
 test('망가진 링크는 받지 않는다', () => { for (const t of ['', '#', '#home', '#sample.1.0200.', '#sample.0.0000.', '#../x.1.0000.', '#sample.1.0100.1', '#sample.1.0000.9', '#sample.1.00<0.']) assert.equal(unpack(t), null, t); });

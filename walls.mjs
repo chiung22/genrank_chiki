@@ -2,6 +2,16 @@
 import fs from 'node:fs'; import { DISH, WIDE, about, bare, dish, isShop, stem } from './dish.mjs';
 const RAW = new URL('raw/', import.meta.url), OUT = new URL('data/', import.meta.url), SIZE = 12;
 const regions = JSON.parse(fs.readFileSync(new URL('regions.json', RAW)));
+const AI_KEY = {
+  'openai/gpt-6-luna': 'gpt',
+  'anthropic/claude-haiku-5.5': 'claude',
+  'google/gemini-3.5-flash-lite': 'gemini',
+  'serpapi/google-ai-overview': 'google',
+  'serpapi/naver-ai-mode': 'ntab',
+  'serpapi/naver-ai-overview': 'nbrief',
+};
+const AI_ORDER = ['gpt', 'claude', 'gemini', 'google', 'ntab', 'nbrief'];
+const toAiKey = id => AI_KEY[id] ?? (id.includes('gpt') ? 'gpt' : id.includes('claude') ? 'claude' : id.includes('gemini') ? 'gemini' : id.includes('google') ? 'google' : id.includes('naver-ai-mode') ? 'ntab' : id.includes('naver') ? 'nbrief' : id);
 export function shops(raw, place) {
   const M = new Map(), key = n => stem(n, place), every = [...new Set(raw.results.flatMap(q => q.responses.flatMap(r => r.entities.map(e => e.name))))];
   for (const q of raw.results) for (const r of q.responses) {
@@ -9,7 +19,7 @@ export function shops(raw, place) {
     for (const e of E) { const k = key(e.name), s = M.get(k) ?? { names: new Map(), ais: new Set(), texts: [], said: new Map(), qs: new Set() }; M.set(k, s);
       s.names.set(e.name, { n: (s.names.get(e.name)?.n ?? 0) + 1, slug: e.slug }); s.ais.add(r.model_id); s.qs.add(q.question.slug); const t = about(r.response_text, e.name, every, place); if (t.length) { s.texts.push(t); s.said.set(r.model_id, [...(s.said.get(r.model_id) ?? []), t]); } }
   }
-  return [...M.values()].map(s => { const [name, v] = [...s.names].sort((a, b) => b[1].n - a[1].n || a[0].length - b[0].length)[0]; return { name, slug: v.slug, ais: s.ais.size, qs: [...s.qs], texts: s.texts, said: s.said, ...(dish(name, s.said) ?? { dish: null }) }; }).sort((a, b) => b.ais - a.ais || b.texts.length - a.texts.length || a.name.localeCompare(b.name));
+  return [...M.values()].map(s => { const [name, v] = [...s.names].sort((a, b) => b[1].n - a[1].n || a[0].length - b[0].length)[0]; const aiList = [...new Set([...s.ais].map(toAiKey))].sort((a, b) => AI_ORDER.indexOf(a) - AI_ORDER.indexOf(b)); return { name, slug: v.slug, ais: s.ais.size, aiList, qs: [...s.qs], texts: s.texts, said: s.said, ...(dish(name, s.said) ?? { dish: null }) }; }).sort((a, b) => b.ais - a.ais || b.texts.length - a.texts.length || a.name.localeCompare(b.name));
 }
 export function pick(list, size = SIZE) {
   const out = [], n = {}; for (const [max, need, wide] of [[1, true, false], [2, true, false], [1, true, true], [2, false, true]]) for (const s of list) if ((s.say || !need) && (wide || !WIDE.has(s.dish)) && out.length < size && s.dish && s.ais > 1 && s.votes * 2 >= s.said.size && !out.includes(s) && (n[s.dish] ?? 0) < max) { out.push(s); n[s.dish] = (n[s.dish] ?? 0) + 1; }
@@ -41,7 +51,7 @@ if (process.argv[1]?.endsWith('walls.mjs')) {
     seen[r.slug] = week; if (W.length < 9) { console.log(keep(r) ? '지난 벽 유지' : '빠짐', place, W.length); continue; }
     const prevMeta = old.find(o => o.slug === r.slug && o.week < week), prevWall = prevMeta && read(prevMeta.id + '.json', null);
     const prevSet = prevWall ? new Set(prevWall.items.map(x => stem(x.full, place))) : null;
-    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map(s => { const q = s.say, at = s.qs.find(x => /-(korean|japanese|chinese|western)--/.test(x)) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; return { dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
+    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map(s => { const q = s.say, at = s.qs.find(x => /-(korean|japanese|chinese|western)--/.test(x)) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; return { dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
     fs.writeFileSync(new URL(id + '.json', OUT), JSON.stringify({ id, slug: r.slug, place, week, items }));
     index.push({ slug: r.slug, place, id, week, area: (r.level === 'sido' ? r : by[r.parent_id])?.name_ko ?? r.name_ko, count: S.length, size: W.length });
   }
