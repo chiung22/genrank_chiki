@@ -67,7 +67,7 @@ function insightsPage(nat, week) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(p, t, desc, HOME)}${ld({ '@type': 'Report', name: t, url: SITE + p, description: desc, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+${share(p, t, desc, 'insights')}${ld({ '@type': 'Report', name: t, url: SITE + p, description: desc, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -102,20 +102,20 @@ ${share(p, t, desc, HOME)}${ld({ '@type': 'Report', name: t, url: SITE + p, desc
 `;
 }
 const CATS = [
-  { slug: 'korean', label: '한식', test: x => /-korean--/.test(x.q) || (!/-(japanese|chinese|western)--/.test(x.q) && x.dish !== '카페') },
-  { slug: 'japanese', label: '일식', test: x => /-japanese--/.test(x.q) },
-  { slug: 'chinese', label: '중식', test: x => /-chinese--/.test(x.q) },
-  { slug: 'western', label: '양식', test: x => /-western--/.test(x.q) },
+  { slug: 'korean', label: '한식', test: x => (x.cat ?? 'korean') === 'korean' },
+  { slug: 'japanese', label: '일식', test: x => x.cat === 'japanese' },
+  { slug: 'chinese', label: '중식', test: x => x.cat === 'chinese' },
+  { slug: 'western', label: '양식', test: x => x.cat === 'western' },
   { slug: 'cafes', label: '2차 카페', isCafe: true },
 ];
 function categoryPage(cat, allWalls, week) {
   const rows = [];
   for (const { w } of allWalls) {
-    if (cat.isCafe) (w.cafes ?? []).slice(0, 3).forEach(c => rows.push({ w, x: c, href: `/${w.slug}/` }));
-    else w.items.forEach((x, i) => { if (cat.test(x)) rows.push({ w, x, href: `/${w.slug}/shop-${i + 1}/` }); });
+    if (cat.isCafe) (w.cafes ?? []).forEach(c => rows.push({ w, x: c, href: `/${w.slug}/` }));
+    else w.items.forEach((x, i) => { if (cat.test(x)) rows.push({ w, x, href: `/${w.slug}/shop/${x.slug ?? `shop-${i + 1}`}/` }); });
   }
   const p = `/category/${cat.slug}/`, t = `전국 ${cat.label} AI 추천 모아보기 (${rows.length}곳) | 이건 안 먹을래!`;
-  const desc = `전국 56개 상권에서 GenRank 6대 AI가 추천한 ${cat.label} ${rows.length}곳 목록과 원본 질문 출처(${day(week)} 주).`;
+  const desc = `전국 56개 상권에서 GenRank 6대 AI가 추천한 ${cat.label} ${rows.length}곳 전체 목록과 원본 질문 출처(${day(week)} 주).`;
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -123,7 +123,7 @@ function categoryPage(cat, allWalls, week) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(p, t, desc, HOME)}${ld({ '@type': 'ItemList', name: t, url: SITE + p, numberOfItems: rows.length, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+${share(p, t, desc, `category-${cat.slug}`)}${ld({ '@type': 'ItemList', name: t, url: SITE + p, numberOfItems: rows.length, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -132,7 +132,7 @@ ${share(p, t, desc, HOME)}${ld({ '@type': 'ItemList', name: t, url: SITE + p, nu
   <p class="brief-kicker">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · ${day(week)} 주 측정</p>
   <h1>전국 ${esc(cat.label)} AI 추천 모아보기 (${rows.length}곳)</h1>
   <nav>${CATS.map(c => `<a href="/category/${c.slug}/">${esc(c.label)}</a>`).join(' ')}</nav>
-  <ul class="brief-shops">${rows.slice(0, 60).map(({ w, x, href }) => `<li><a href="${href}"><strong>[${esc(w.place)}] ${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>
+  <ul class="brief-shops">${rows.map(({ w, x, href }) => `<li><a href="${href}"><strong>[${esc(w.place)}] ${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>
   <p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(week)} 주). 동네별 전체 벽보는 상단 또는 <a href="/insights/">전국 56개 상권 리포트</a>에서 볼 수 있습니다.</p>
 </section>
 </body>
@@ -178,8 +178,9 @@ ${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이�
     </dl>
     <ul class="brief-models">${an.byModel.map(m => `<li><span>${esc(m.name)}</span><strong>${m.count}/${an.total}곳 추천</strong></li>`).join('')}</ul>
     <h3>${esc(w.place)} 1차 맛집 벽보 ${an.total}곳</h3>
-    <ul class="brief-shops">${w.items.map((x, i) => `<li><a href="/${w.slug}/shop-${i + 1}/"><strong>${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>
+    <ul class="brief-shops">${w.items.map((x, i) => `<li><a href="/${w.slug}/shop/${x.slug ?? `shop-${i + 1}`}/"><strong>${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>
     ${w.cafes?.length ? `<h3>${esc(w.place)} 2차 카페 코스 ${w.cafes.length}곳</h3><ul class="brief-shops">${w.cafes.map(c => `<li><strong>${esc(c.dish)} · ${esc(c.full)}</strong> <span>AI 6곳 중 ${c.ai}곳${c.vibe ? ` · ${esc(c.vibe)}` : ''}</span>${c.say ? `<p>“${esc(c.say.text)}” <cite>— ${esc(c.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(c.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(c.ask)}, ${day(w.week)} 주)</a></p></li>`).join('')}</ul>` : ''}
+    ${home ? `<h3>전국 ${nat.rows.length}개 상권 바로가기</h3><p class="cat-nav">${nat.rows.map(r => `<a href="/${r.w.slug}/">${esc(r.w.place)}</a>`).join(' · ')}</p>` : ''}
     <p class="cat-nav">카테고리별 전국 모아보기: ${CATS.map(c => `<a href="/category/${c.slug}/">${esc(c.label)}</a>`).join(' · ')}</p>
   </div>
 </section>
@@ -189,7 +190,7 @@ ${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이�
   <div class="row"><button type="button" id="near"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 1v4m0 10v4M1 10h4m10 0h4"/></svg>내 주변</button><p id="msg" aria-live="polite"></p></div>
   <ul id="hits" hidden></ul><div id="map"></div>
 </dialog>
-<script type="application/json" id="data">${JSON.stringify({ id: w.id, slug: w.slug, place: w.place, week: w.week, items: w.items.map(({ dish, shop, full, ai, ais, say, q, ask, isNew }) => ({ dish, shop, full, ai, ...(ais ? { ais } : {}), say, q, ask, ...(isNew ? { isNew: true } : {}) })), ...(w.cafes?.length ? { cafes: w.cafes.map(({ dish, vibe, shop, full, ai, ais, say, q, ask }) => ({ dish, ...(vibe ? { vibe } : {}), shop, full, ai, ...(ais ? { ais } : {}), say, q, ask })) } : {}) }).replaceAll('<', '\\u003c')}</script>
+<script type="application/json" id="data">${JSON.stringify({ id: w.id, slug: w.slug, place: w.place, week: w.week, items: w.items.map(({ slug, dish, shop, full, ai, ais, say, q, ask, isNew }) => ({ ...(slug ? { slug } : {}), dish, shop, full, ai, ...(ais ? { ais } : {}), say, q, ask, ...(isNew ? { isNew: true } : {}) })), ...(w.cafes?.length ? { cafes: w.cafes.map(({ dish, vibe, shop, full, ai, ais, say, q, ask }) => ({ dish, ...(vibe ? { vibe } : {}), shop, full, ai, ...(ais ? { ais } : {}), say, q, ask })) } : {}) }).replaceAll('<', '\\u003c')}</script>
 <script type="module" src="/app.js"></script>
 <script type="module" src="/map.js"></script>
 </body>
@@ -197,7 +198,7 @@ ${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이�
 `;
 }
 function shopPage(w, x, i) {
-  const p = `/${w.slug}/shop-${i + 1}/`, t = `${w.place} ${x.dish} 맛집 ${x.full} | 이건 안 먹을래!`;
+  const sl = x.slug ?? `shop-${i + 1}`, p = `/${w.slug}/shop/${sl}/`, t = `${w.place} ${x.dish} 맛집 ${x.full} | 이건 안 먹을래!`;
   const desc = `${w.place} ${x.full}(${x.dish}): GenRank 6대 AI 중 ${x.ai}곳 추천. ${x.say ? x.say.text : ''}`.trim();
   const mapUrl = `https://map.naver.com/p/search/${encodeURIComponent(x.full.includes(w.place) ? x.full : w.place + ' ' + x.full)}`;
   return `<!DOCTYPE html>
@@ -270,9 +271,9 @@ for (const { r, w } of allWalls) {
   fs.mkdirSync(here(`site/${r.slug}/`)); fs.writeFileSync(here(`site/${r.slug}/index.html`), html);
   const f = from(w); letters += f; fs.mkdirSync(here(`site/${r.slug}/from/`)); fs.writeFileSync(here(`site/${r.slug}/from/index.html`), f);
   w.items.forEach((x, i) => {
-    const sp = shopPage(w, x, i); letters += sp;
-    fs.mkdirSync(here(`site/${r.slug}/shop-${i + 1}/`)); fs.writeFileSync(here(`site/${r.slug}/shop-${i + 1}/index.html`), sp);
-    allShopUrls.push([`${r.slug}/shop-${i + 1}/`, r.week]);
+    const sl = x.slug ?? `shop-${i + 1}`, sp = shopPage(w, x, i); letters += sp;
+    fs.mkdirSync(here(`site/${r.slug}/shop/${sl}/`), { recursive: true }); fs.writeFileSync(here(`site/${r.slug}/shop/${sl}/index.html`), sp);
+    allShopUrls.push([`${r.slug}/shop/${sl}/`, r.week]);
   });
   if (r.slug === HOME) { const h = page(w, true, r, nat); letters += h; fs.writeFileSync(here('site/index.html'), h); }
 }
@@ -282,11 +283,16 @@ const regions = JSON.parse(read('regions.json')), dongs = JSON.parse(read('dongs
 letters += places; fs.writeFileSync(here('site/places.json'), places);
 const LEAF = import.meta.resolve('leaflet/dist/leaflet.js'); fs.mkdirSync(here('site/leaflet/')); for (const f of ['leaflet.js', 'leaflet.css']) fs.copyFileSync(new URL(f, LEAF), here('site/leaflet/' + f)); fs.copyFileSync(new URL('../LICENSE', LEAF), here('site/leaflet/LICENSE.txt'));
 for (const f of ['app.js', 'engine.js', 'find.js', 'map.js', 'style.css']) { const t = read(f); letters += t; fs.writeFileSync(here('site/' + f), t); }
-fs.mkdirSync(here('site/og/')); for (const r of index) fs.copyFileSync(here(`og/${r.slug}.png`), here(`site/og/${r.slug}.png`)); fs.copyFileSync(here('OFL.txt'), here('site/OFL.txt'));
+fs.mkdirSync(here('site/og/')); for (const r of index) fs.copyFileSync(here(`og/${r.slug}.png`), here(`site/og/${r.slug}.png`));
+for (const extra of ['insights', ...CATS.map(c => `category-${c.slug}`)]) {
+  const src = here(`og/${extra}.png`);
+  fs.copyFileSync(fs.existsSync(src) ? src : here(`og/${HOME}.png`), here(`site/og/${extra}.png`));
+}
+fs.copyFileSync(here('OFL.txt'), here('site/OFL.txt'));
 fs.writeFileSync(here('site/404.html'), `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 주소</title><link rel="stylesheet" href="/style.css"><div id="app"><header><h1>없는 동네예요</h1><p><a href="/">벽으로 돌아가기</a></p></header></div></html>`);
 fs.writeFileSync(here('site/vercel.json'), JSON.stringify({ trailingSlash: true, headers: [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'" }, { key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] }] }, null, 1));
 fs.writeFileSync(here('site/robots.txt'), `User-agent: *\nAllow: /\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);
-if (SITE) fs.writeFileSync(here('site/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[['', homeWeek], ['insights/', homeWeek], ...catUrls, ...index.flatMap(r => [[r.slug + '/', r.week], [r.slug + '/from/', r.week]]), ...allShopUrls].map(([p, d]) => `<url><loc>${SITE}/${p}</loc><lastmod>${d}</lastmod></url>`).join('')}</urlset>\n`);
+if (SITE) fs.writeFileSync(here('site/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[['', homeWeek], ['insights/', homeWeek], ...catUrls, ...index.flatMap(r => [[r.slug + '/', r.week], [r.slug + '/from/', r.week]]), ...allShopUrls].map(([p, d]) => `<url><loc>${SITE}/${encodeURI(p)}</loc><lastmod>${d}</lastmod></url>`).join('')}</urlset>\n`);
 // 글꼴은 화면에 쓰는 글자만 남깁니다(Do Hyeon, SIL OFL 1.1).
 const ttf = here('raw/DoHyeon-Regular.ttf'); fs.mkdirSync(here('raw/'), { recursive: true });
 if (!fs.existsSync(ttf)) { const r = await fetch('https://raw.githubusercontent.com/google/fonts/main/ofl/dohyeon/DoHyeon-Regular.ttf'); if (!r.ok) throw new Error('글꼴을 받지 못함 ' + r.status); fs.writeFileSync(ttf, Buffer.from(await r.arrayBuffer())); }

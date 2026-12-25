@@ -32,5 +32,9 @@ test('AI 6명 대결은 내가 남긴 집을 추천한 AI를 최고 궁합으로
   assert.equal(res.worst.key, 'claude');
   assert.equal(res.pick, 2);
 });
-test('링크로 보냈다가 그대로 되돌아온다', () => { for (const s of [add(start(12), [1, 9]), choose(add(add(start(12), [1]), [2]), () => .5)]) assert.deepEqual(unpack('#' + pack('sample', s)), { wall: 'sample', state: s }); });
+test('링크로 보냈다가 그대로 되돌아온다', () => {
+  for (const s of [add(start(12), [1, 9]), choose(add(add(start(12), [1]), [2]), () => .5)]) assert.deepEqual(unpack('#' + pack('sample', s)), { wall: 'sample', state: s });
+  const duelState = { ...add(start(4), [0, 1]), pick: 2 };
+  assert.deepEqual(unpack('#' + pack('sample', duelState, true)), { wall: 'sample', state: duelState, duel: true });
+});
 test('망가진 링크는 받지 않는다', () => { for (const t of ['', '#', '#home', '#sample.1.0200.', '#sample.0.0000.', '#../x.1.0000.', '#sample.1.0100.1', '#sample.1.0000.9', '#sample.1.00<0.']) assert.equal(unpack(t), null, t); });

@@ -21,7 +21,8 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 #wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 13px}
 @media(min-width:620px){#wall{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #wall.few{grid-template-columns:repeat(auto-fit,minmax(96px,128px));justify-content:center}
-#wall.cafes{width:100%;max-width:560px;margin:0 auto;grid-template-columns:repeat(3,minmax(0,1fr))}
+#wall.cafes{width:100%;max-width:560px;margin:0 auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:520px){#wall.cafes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #wall.one{grid-template-columns:minmax(0,136px);justify-content:center;margin-top:6px}
 .slot{position:relative;aspect-ratio:1/1.2;border:2px dashed color-mix(in srgb,var(--on) 45%,transparent);padding:0;background:none;cursor:pointer;color:inherit}
 .slot b{position:absolute;inset:-2px;padding:14px 4px 8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;writing-mode:vertical-rl;text-orientation:upright;background:var(--paper);color:var(--ink);box-shadow:5px 6px 0 var(--shade);transform:rotate(var(--r));transition:transform .25s cubic-bezier(.2,.9,.3,1),box-shadow .25s,opacity .4s;overflow:hidden}
@@ -36,12 +37,13 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 .slot[aria-pressed=true] b{transform:translateY(90vh) rotate(38deg);opacity:0;pointer-events:none}.slot[aria-pressed=true]::after{opacity:0}
 .slot:focus-visible{outline:4px solid var(--go);outline-offset:4px}
 .one .slot{border:0}.one .slot b{outline:6px solid var(--go)}.one .slot i{font-size:38px}.one .slot i.l5{font-size:30px}.one .slot small{font-size:16px}.one .slot b.long-shop small{font-size:13px}.one .stamp{font-size:13px;padding:2px 5px;left:6px;bottom:6px}
-.slot.cafe-slot b{writing-mode:horizontal-tb;text-orientation:mixed;padding:14px 8px 10px;text-align:center;gap:4px}
+.slot.cafe-slot{aspect-ratio:1/1.26}
+.slot.cafe-slot b{writing-mode:horizontal-tb;text-orientation:mixed;padding:12px 8px 8px;text-align:center;gap:4px}
 .slot.cafe-slot .art-box{display:block;line-height:0}
-.slot.cafe-slot .c-art{width:clamp(54px,13vw,76px);height:auto;display:block;margin:0 auto}
+.slot.cafe-slot .c-art{width:clamp(46px,12vw,72px);height:auto;display:block;margin:0 auto}
 .slot.cafe-slot small{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:11px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
-.slot.cafe-slot i{font-size:clamp(14px,3.4vw,18px);line-height:1.18;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-.slot.cafe-slot .vibe{font:700 10.5px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all}
+.slot.cafe-slot i{font-size:clamp(13px,3.2vw,17px);line-height:1.18;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot.cafe-slot .vibe{font:700 10px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .one .slot.cafe-slot .c-art{width:68px}
 .one .slot.cafe-slot i{font-size:17px;line-height:1.18}
 .one .slot.cafe-slot small{font-size:11px;padding:2px 8px}

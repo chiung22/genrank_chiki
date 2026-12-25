@@ -54,6 +54,7 @@ async function open() {
 $('place').onclick = open; $('shut').onclick = () => box.close(); $('q').oninput = search;
 $('ask').onsubmit = e => { e.preventDefault(); $('hits').querySelector('button')?.click(); };
 $('near').onclick = () => {
+  if (!data) { $('msg').textContent = '동네 자료가 아직 준비되지 않았어요. 닫고 다시 열어 주세요.'; return; }
   if (!navigator.geolocation) { $('msg').textContent = '이 브라우저는 위치를 알려 주지 않아요. 동네 이름으로 찾아 주세요.'; return; }
   $('msg').textContent = '위치를 찾는 중이에요.';
   navigator.geolocation.getCurrentPosition(({ coords: c }) => {

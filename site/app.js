@@ -5,7 +5,7 @@ try { here = JSON.parse($('data').textContent); } catch {}
 let wall = here, state, off = new Set(), step = 'turn', said = '', aiDuel = null;
 let phase = 'dining', dinnerItem = null, cafeState = null;
 
-const link = () => new URL(`/${wall.slug}/`, location.href).href + '#' + pack(wall.id, state);
+const link = () => new URL(`/${wall.slug}/`, location.href).href + '#' + pack(wall.id, state, Boolean(aiDuel));
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const curItems = () => phase === 'cafe' ? (wall.cafes ?? []) : wall.items;
 const hasAis = () => curItems().some(x => Array.isArray(x.ais) && x.ais.length);
@@ -38,7 +38,7 @@ function paper(i, on) {
   const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? (x.dish || '감성 카페') : x.shop;
   const b = el('button', '', isCafe ? 'slot cafe-slot' : 'slot'), p = el('b', '', (!isCafe && x.shop.length >= 6) ? 'long-shop' : ''), big = el('i', mainTxt);
   if (!isCafe && mainTxt.length > 3) big.className = mainTxt.length > 4 ? 'l5' : 'l4';
-  b.dataset.i = i; b.dataset.n = isCafe ? `${subTxt} · ${mainTxt}` : mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
+  b.dataset.i = i; b.dataset.n = mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
   if (isCafe) {
     const art = el('span', '', 'art-box'); art.innerHTML = cafeIllust(subTxt, x.vibe);
     p.append(art, big, el('small', subTxt));
@@ -227,7 +227,7 @@ function why(x, idx) {
     links.append(map, planBtn);
     if (wall.id === here.id && typeof idx === 'number') {
       const detail = el('a', '상세 보기', 'detail-link');
-      detail.href = `/${wall.slug}/shop-${idx + 1}/`;
+      detail.href = `/${wall.slug}/shop/${x.slug ?? `shop-${idx + 1}`}/`;
       links.append(detail);
     }
     if (wall.cafes?.length) {
@@ -285,17 +285,19 @@ async function saveCard(x, dinner = null) {
     ctx.fillText(badge, 72, 944, W - 144);
     ctx.fillStyle = '#fff'; ctx.font = '400 50px "Do Hyeon", sans-serif';
     ctx.fillText(x.full, 72, 994, W - 144);
-    if (x.say?.text) {
-      ctx.fillStyle = '#f6ead9'; ctx.font = '400 28px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-      const quoteText = `“${x.say.text}”`, maxW = W - 144;
-      const lines = []; let line = '';
-      for (const ch of quoteText) {
-        if (ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; } else line += ch;
-      }
-      if (line) lines.push(line);
-      lines.slice(0, 3).forEach((ln, idx) => ctx.fillText(ln, 72, 1072 + idx * 42));
-      if (x.say.ai) { ctx.fillStyle = '#ffd23ecc'; ctx.font = '400 24px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; ctx.fillText(`— ${x.say.ai}`, 72, 1072 + Math.min(lines.length, 3) * 42 + 8); }
+    const fallbackTxt = x.vibe
+      ? `${x.dish} · ${x.vibe} 분위기로 AI 6곳 중 ${x.ai ?? 2}곳이 추천한 ${wall.place} 핫플이에요.`
+      : `${wall.place}에서 AI 6곳 중 ${x.ai ?? 2}곳이 추천한 ${x.dish} 전문점이에요.`;
+    const quoteBody = x.say?.text ? `“${x.say.text}”` : fallbackTxt;
+    ctx.fillStyle = '#f6ead9'; ctx.font = '400 28px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    const maxW = W - 144, lines = []; let line = '';
+    for (const ch of quoteBody) {
+      if (ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; } else line += ch;
     }
+    if (line) lines.push(line);
+    lines.slice(0, 3).forEach((ln, idx) => ctx.fillText(ln, 72, 1072 + idx * 42));
+    const credit = x.say?.ai ? `— ${x.say.ai}` : (Array.isArray(x.ais) && x.ais.length ? `추천 AI: ${x.ais.map(k => AI_MODELS.find(m => m.key === k)?.name ?? k).join(', ')}` : '');
+    if (credit) { ctx.fillStyle = '#ffd23ecc'; ctx.font = '400 24px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; ctx.fillText(credit, 72, 1072 + Math.min(lines.length, 3) * 42 + 8, maxW); }
     ctx.fillStyle = '#ffffff99'; ctx.font = '400 22px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     ctx.fillText(`이건 안 먹을래! · tte-jwo.vercel.app · 출처: GenRank.com (${wall.week} 주)`, 72, 1284);
     const a = document.createElement('a');
@@ -321,6 +323,14 @@ function say(title, sub) { $('t').textContent = title; $('s').textContent = sub;
 function go(next) { step = next; said = ''; if (next === 'turn' && phase === 'dining') aiDuel = null; draw(); scrollTo(0, 0); $('t').focus({ preventScroll: true }); }
 function reset() { phase = 'dining'; dinnerItem = null; cafeState = null; state = start(wall.items.length); off = new Set(); aiDuel = null; history.replaceState(null, '', location.pathname); go('turn'); }
 
+async function sendCourse(cafe) {
+  const url = link(), text = `오늘 ${wall.place} 풀코스 확정! 1차 ${dinnerItem.full}(${dinnerItem.dish}) → 2차 ${cafe.full}(${cafe.dish})`;
+  try {
+    if (navigator.share) { await navigator.share({ title: '이건 안 먹을래!', text, url }); said = '풀코스 결과를 보냈어요.'; }
+    else { await navigator.clipboard.writeText(`${text}\n${url}`); said = '풀코스 결과를 복사했어요. 카톡에 붙여 넣으세요.'; }
+  } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 풀코스 멘트 복사를 써 주세요.'; }
+  $('n').textContent = said;
+}
 async function send() {
   const done = state.pick !== null, url = link();
   const text = done
@@ -329,7 +339,7 @@ async function send() {
   try {
     if (navigator.share) { await navigator.share({ title: '이건 안 먹을래!', text, url }); said = '보냈어요. 답이 오면 그 링크를 여세요.'; if (done) said = '보냈어요.'; }
     else { await navigator.clipboard.writeText(`${text}\n${url}`); said = '링크를 복사했어요. 카톡에 붙여 넣으세요.'; }
-  } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 주소창의 주소를 보내 주세요.'; history.replaceState(null, '', '#' + pack(wall.id, state)); }
+  } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 주소창의 주소를 보내 주세요.'; history.replaceState(null, '', '#' + pack(wall.id, state, Boolean(aiDuel))); }
   $('n').textContent = said;
 }
 function draw() {
@@ -352,7 +362,7 @@ function draw() {
       $('wall').replaceChildren(...(one !== null ? [one] : items).map(i => paper(i, false)));
       if (one !== null) { $('wall').className = 'one'; why(list[one], one); $('why').hidden = false; }
       buttons(one !== null
-        ? [['코스 전단지 저장', () => saveCard(list[one], dinnerItem)], ['처음부터', reset]]
+        ? [['결과 보내기', () => sendCourse(list[one])], ['코스 전단지 저장', () => saveCard(list[one], dinnerItem)], ['처음부터', reset]]
         : [['AI 추천 카페 뽑기', () => { cafeState = chooseByAi(cafeState, list); go('end'); }], ['1차로 돌아가기', () => { phase = 'dining'; dinnerItem = null; cafeState = null; go('end'); }]]);
     }
     return;
@@ -403,6 +413,7 @@ async function open() {
     if (!wall.items?.length) throw new Error('EMPTY');
     if (got && got.state.count.length !== wall.items.length) throw new Error('MISMATCH');
     state = got?.state ?? start(wall.items.length); off = new Set();
+    aiDuel = got?.duel ? matchAis(state.count.flatMap((n, i) => n > 0 ? [i] : []), wall.items) : null;
     go(got && (got.state.pick !== null || got.state.people > 1) ? 'end' : 'turn');
     if (!got && location.hash.length > 1) $('n').textContent = '링크가 잘려서 새로 시작해요.';
   } catch (err) {

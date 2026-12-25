@@ -61,15 +61,15 @@ export function matchAis(offSet, wallItems) {
   return { best, worst, scores, pick };
 }
 
-// 링크: #벽이름.사람수.떼인수들.뽑힌번호   예) #sample.1.010000000100.
-export const pack = (wall, s) => `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}`;
+// 링크: #벽이름.사람수.떼인수들.뽑힌번호[.ai]   예) #sample.1.010000000100.
+export const pack = (wall, s, duel = false) => `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}${duel ? '.ai' : ''}`;
 
 export function unpack(text) {
-  const m = /^#?([a-z0-9-]{1,60})\.([1-9])\.(\d{2,40})\.(\d{0,2})$/.exec(text || '');
+  const m = /^#?([a-z0-9-]{1,60})\.([1-9])\.(\d{2,40})\.(\d{0,2})(\.ai)?$/.exec(text || '');
   if (!m) return null;
   const people = Number(m[2]), count = [...m[3]].map(Number), pick = m[4] === '' ? null : Number(m[4]);
   if (count.some(n => n > people)) return null;
   const state = { people, count, pick };
   if (pick !== null && !left(state).items.includes(pick)) return null;
-  return { wall: m[1], state };
+  return m[5] ? { wall: m[1], state, duel: true } : { wall: m[1], state };
 }
