@@ -65,7 +65,7 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 #why .juror.no .qmark{transform-origin:84px 14px;animation:jury-q 2.4s ease-in-out var(--d,0ms) infinite}
 #why .j-name{font:400 11.5px/1.1 "Do Hyeon",sans-serif;color:var(--on);white-space:nowrap}
 #why .jury-desk{height:8px;margin-top:3px;border-radius:6px;background:linear-gradient(#6b2e1e,#42180e);box-shadow:0 3px 0 #26110d}
-@keyframes jury-hop{0%{opacity:0;transform:translateY(14px) scale(.85)}70%{opacity:1;transform:translateY(-4px) scale(1.04)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes jury-hop{0%{transform:translateY(10px) scale(.92)}70%{transform:translateY(-4px) scale(1.04)}100%{transform:translateY(0) scale(1)}}
 @keyframes jury-tilt{0%,100%{transform:rotate(0deg)}30%{transform:rotate(10deg)}70%{transform:rotate(-8deg)}}
 @keyframes jury-q{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.12)}}
 #why .quote{margin:0 0 8px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--foot) 62%,transparent);color:var(--on);font-size:14px;line-height:1.45;text-align:left}
