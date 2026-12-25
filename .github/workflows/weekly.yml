@@ -1,0 +1,30 @@
+name: 이번 주 가게로 바꾸기
+# GenRank의 한 주는 일요일에 시작하고, 일요일은 조회 한도가 적습니다.
+# 월요일부터 토요일까지 하루 한 번 돌며 아직 이번 주 것을 못 받은 동네만 받습니다. 다 받았으면 바로 끝납니다.
+on:
+  schedule: [{ cron: '23 20 * * 0-5' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: weekly
+env: { SITE_URL: 'https://tte-jwo.vercel.app' }
+jobs:
+  walls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: 키가 있는지 보기
+        env: { GENRANK_API_KEY: '${{ secrets.GENRANK_API_KEY }}' }
+        run: test -n "$GENRANK_API_KEY" || { echo "::error::저장소 Secrets에 GENRANK_API_KEY가 없습니다."; exit 1; }
+      - run: npm run data
+        env: { GENRANK_API_KEY: '${{ secrets.GENRANK_API_KEY }}' }
+      - run: npm run build
+      - run: npm test
+      - run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add data site regions.json
+          git diff --cached --quiet || (git commit -m "이번 주 가게로 바꿈" && git push)
