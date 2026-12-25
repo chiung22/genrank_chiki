@@ -28,9 +28,27 @@ async function draw() {
   map.on('zoomend', tidy); tidy();
 }
 async function open() {
-  box.showModal(); $('msg').textContent = '';
-  try { if (!data) { const r = await fetch('/places.json'); if (!r.ok) throw new Error(r.status); data = await r.json(); } search(); await draw(); }
-  catch { $('msg').textContent = data ? '지도를 못 불러왔어요. 검색은 됩니다.' : '동네 자료를 못 불러왔어요. 닫고 다시 열어 주세요.'; }
+  box.showModal(); $('msg').textContent = data ? '' : '동네 목록을 불러오는 중이에요.';
+  let slow = null;
+  try {
+    if (!data) {
+      slow = setTimeout(() => { $('msg').textContent = '응답이 평소보다 느려요. 잠시만 기다려 주세요.'; }, 2000);
+      const r = await fetch('/places.json', { signal: AbortSignal.timeout(10000) });
+      clearTimeout(slow);
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      if (!data?.walls?.length) throw new Error('EMPTY');
+    }
+    search();
+    const mapSlow = setTimeout(() => { if ($('map').classList.contains('loading')) $('msg').textContent = '지도가 느리게 열리고 있어요. 동네 이름 검색은 바로 됩니다.'; }, 2500);
+    await draw();
+    clearTimeout(mapSlow);
+  } catch (err) {
+    clearTimeout(slow);
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    $('msg').textContent = data ? '지도를 못 불러왔어요. 동네 이름 검색은 바로 됩니다.'
+      : (offline ? '인터넷이 끊겨 동네 자료를 못 불러왔어요.' : err?.name === 'TimeoutError' ? '응답이 너무 오래 걸려요. 닫고 다시 열어 주세요.' : '동네 자료를 못 불러왔어요. 닫고 다시 열어 주세요.');
+  }
 }
 $('place').onclick = open; $('shut').onclick = () => box.close(); $('q').oninput = search;
 $('ask').onsubmit = e => { e.preventDefault(); $('hits').querySelector('button')?.click(); };

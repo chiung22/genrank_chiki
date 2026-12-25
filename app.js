@@ -87,7 +87,7 @@ function jurorSvg(m, yes) {
     <g class="qmark"><circle cx="84" cy="14" r="10.5" fill="#fffdf6" stroke="#26110d" stroke-width="2.4"/><text x="84" y="16" text-anchor="middle" dominant-baseline="middle" fill="#c9372c" font-family="'Do Hyeon',sans-serif" font-size="15">?</text></g>
   </svg>`;
 }
-function why(x) {
+function why(x, idx) {
   const nodes = [el('p', x.full, 'big')];
   if (aiDuel) {
     const d = el('div', '', 'duel-card');
@@ -107,9 +107,9 @@ function why(x) {
   if (x.ai) nodes.push(el('p', x.ai >= 6 ? 'AI 배심원 6명 만장일치!' : `AI 배심원 6명 중 ${x.ai}명 찬성!`, x.ai >= 6 ? 'ai-badge unanimous' : 'ai-badge'));
   if (Array.isArray(x.ais) && x.ais.length) {
     const bench = el('div', '', 'jury-bench'), row = el('div', '', 'jury-row');
-    AI_MODELS.forEach((m, idx) => {
+    AI_MODELS.forEach((m, i) => {
       const yes = x.ais.includes(m.key), fig = el('div', '', yes ? 'juror yes' : 'juror no');
-      fig.style.setProperty('--d', `${idx * 65}ms`);
+      fig.style.setProperty('--d', `${i * 65}ms`);
       fig.setAttribute('aria-label', `${m.name} ${yes ? '찬성' : '미추천'}`);
       fig.innerHTML = jurorSvg(m, yes);
       fig.append(el('span', m.name, 'j-name'));
@@ -119,13 +119,32 @@ function why(x) {
     nodes.push(bench);
   }
   if (x.say?.text) {
-    const q = el('blockquote', '', 'quote'), c = el('cite', x.say.ai ? `— ${x.say.ai}` : '');
-    q.append(document.createTextNode(`“${x.say.text}” `), c);
+    const q = el('blockquote', '', 'quote'), meta = el('span', '', 'q-meta');
+    meta.append(el('cite', x.say.ai ? `— ${x.say.ai}` : ''));
+    if (x.q) {
+      const src = el('a', '출처: GenRank.com 원본 질문 ↗', 'q-src');
+      src.href = `https://www.genrank.com/ko-kr/q/${encodeURIComponent(x.q)}`; src.target = '_blank'; src.rel = 'noopener';
+      meta.append(src);
+    }
+    q.append(document.createTextNode(`“${x.say.text}”`), meta);
     nodes.push(q);
   }
-  const links = el('p', '', 'links'), map = el('a', '지도에서 보기', 'map');
-  map.href = `https://map.naver.com/p/search/${encodeURIComponent(x.full.includes(wall.place) ? x.full : wall.place + ' ' + x.full)}`; map.target = '_blank'; map.rel = 'noopener';
-  links.append(map);
+  const mapUrl = `https://map.naver.com/p/search/${encodeURIComponent(x.full.includes(wall.place) ? x.full : wall.place + ' ' + x.full)}`;
+  const links = el('p', '', 'links'), map = el('a', '네이버 지도 길찾기', 'map');
+  map.href = mapUrl; map.target = '_blank'; map.rel = 'noopener';
+  const planBtn = el('button', '약속 멘트 복사', 'copy-plan'); planBtn.type = 'button';
+  planBtn.onclick = async () => {
+    const msg = `오늘 ${wall.place} ${x.full}(${x.dish}) 어때? AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집!\n${mapUrl}`;
+    try { await navigator.clipboard.writeText(msg); said = '약속 멘트를 복사했어요. 카톡방에 바로 붙여 넣으세요.'; }
+    catch { said = '복사가 안 돼요. 결과 보내기를 써 주세요.'; }
+    $('n').textContent = said;
+  };
+  links.append(map, planBtn);
+  if (wall.id === here.id && typeof idx === 'number') {
+    const detail = el('a', '상세 보기', 'detail-link');
+    detail.href = `/${wall.slug}/shop-${idx + 1}/`;
+    links.append(detail);
+  }
   nodes.push(links);
   $('why').replaceChildren(...nodes);
 }
@@ -233,7 +252,7 @@ function draw() {
     if (one !== null) say(`오늘은 ${wall.items[one].dish}`, aiDuel ? `내 입맛은 ${aiDuel.best.name}와 ${aiDuel.best.pct}% 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
     else say(agreed ? `${all} 괜찮은 건 ${items.length}개` : `${all} 괜찮은 건 없네요`, agreed ? '여기서 아무거나 골라도 아무도 안 싫어해요.' : '제일 적게 떼인 것만 다시 붙였어요. AI에게 맡겨 볼까요?');
     $('wall').replaceChildren(...(one !== null ? [one] : items).map(i => paper(i, false)));
-    if (one !== null) { $('wall').className = 'one'; why(wall.items[one]); $('why').hidden = false; }
+    if (one !== null) { $('wall').className = 'one'; why(wall.items[one], one); $('why').hidden = false; }
     buttons(one !== null
       ? [['결과 보내기', () => { state.pick = one; send(); }], ['전단지 저장', () => saveCard(wall.items[one])], ['처음부터', reset]]
       : [[agreed ? 'AI 추천으로 뽑기' : 'AI가 골라주기', () => { state = chooseByAi(state, wall.items); go('end'); }], ['한 명 더', () => go('turn')], ['처음부터', reset]]);
@@ -248,13 +267,33 @@ $('wall').onclick = e => {
 };
 async function open() {
   const got = unpack(location.hash); wall = here;
+  let slowTimer = null;
   try {
-    if (got && got.wall !== here.id) { const r = await fetch(`/data/${got.wall}.json`); if (!r.ok) throw new Error(r.status); wall = await r.json(); }
-    if (got && got.state.count.length !== wall.items.length) throw new Error('벽이 다름');
+    if (got && got.wall !== here.id) {
+      $('wall').hidden = $('why').hidden = $('pass').hidden = true;
+      say('지난 벽을 불러오는 중이에요', '잠시만 기다려 주세요.');
+      $('n').textContent = '이전 주 데이터를 가져오고 있어요.';
+      slowTimer = setTimeout(() => { $('n').textContent = '응답이 평소보다 느려요. 잠시만 기다려 주세요.'; }, 2000);
+      const r = await fetch(`/data/${got.wall}.json`, { signal: AbortSignal.timeout(10000) });
+      clearTimeout(slowTimer);
+      if (!r.ok) throw new Error(r.status === 404 ? 'NOT_FOUND' : `HTTP_${r.status}`);
+      wall = await r.json();
+    }
+    if (!wall.items?.length) throw new Error('EMPTY');
+    if (got && got.state.count.length !== wall.items.length) throw new Error('MISMATCH');
     state = got?.state ?? start(wall.items.length); off = new Set();
     go(got && (got.state.pick !== null || got.state.people > 1) ? 'end' : 'turn');
     if (!got && location.hash.length > 1) $('n').textContent = '링크가 잘려서 새로 시작해요.';
-  } catch { wall = here; $('wall').hidden = $('why').hidden = true; say('이 링크의 벽을 못 불러왔어요', '인터넷을 확인하고 다시 눌러 주세요.'); $('n').textContent = ''; buttons([['다시', open], ['새로 시작', reset]]); }
+  } catch (err) {
+    clearTimeout(slowTimer);
+    wall = here; $('wall').hidden = $('why').hidden = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const detail = offline ? '인터넷 연결이 끊겨 있어요. 연결 후 다시 눌러 주세요.'
+      : err?.name === 'TimeoutError' ? '응답이 너무 오래 걸려 멈췄어요. 다시 시도해 주세요.'
+      : err?.message === 'EMPTY' ? '표시할 가게 자료가 비어 있어요.'
+      : '이전 주 벽을 불러오지 못했어요. 새로 시작할 수 있어요.';
+    say('이 링크의 벽을 못 불러왔어요', detail); $('n').textContent = ''; buttons([['다시 시도', open], ['새로 시작', reset]]);
+  }
 }
 addEventListener('hashchange', open);
 let last = null; try { last = localStorage.getItem('place'); if (location.pathname !== '/') localStorage.setItem('place', here.slug); } catch {}

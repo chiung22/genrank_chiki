@@ -46,6 +46,16 @@
 - 휴대폰 크기 화면 두 개로 링크를 주고받아 결과까지 가는 것, 56곳 모두 320px 화면에서 넘치지 않는 것을 확인했습니다.
 - 문을 닫았거나 메뉴가 바뀐 가게가 있을 수 있습니다. 가기 전에 지도에서 확인하세요.
 
+## 사용한 GenRank.com API 경로
+
+[fetch.mjs](fetch.mjs)에서 아래 3개 엔드포인트를 `Authorization: Bearer $GENRANK_API_KEY` 헤더로 호출합니다:
+
+```text
+GET https://www.genrank.com/api/v2/regions?language=ko
+GET https://www.genrank.com/api/v2/categories/places-dining/questions?language=ko&limit=200&region_id={region_slug}
+GET https://www.genrank.com/api/v2/questions/results?language=ko&region_id={region_slug}&slugs={question_slugs}
+```
+
 ## 직접 돌리기
 
 ```bash
