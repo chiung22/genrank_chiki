@@ -35,7 +35,7 @@ function cafeIllust(dish = '', vibe = '') {
 }
 function paper(i, on) {
   const x = curItems()[i], isCafe = phase === 'cafe';
-  const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? (x.dish || '감성 카페') : x.shop;
+  const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? (x.dish || '카페') : x.shop;
   const b = el('button', '', isCafe ? 'slot cafe-slot' : 'slot'), p = el('b', '', (!isCafe && x.shop.length >= 6) ? 'long-shop' : ''), big = el('i', mainTxt);
   if (!isCafe && mainTxt.length > 3) big.className = mainTxt.length > 4 ? 'l5' : 'l4';
   b.dataset.i = i; b.dataset.n = mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
@@ -155,8 +155,8 @@ function why(x, idx) {
     if (aiDuel) {
       const d = el('div', '', 'duel-card');
       d.append(
-        el('p', `내 소울메이트 AI: ${aiDuel.best.name} (${aiDuel.best.pct}% 일치)`, 'duel-best'),
-        el('p', `가장 안 맞은 AI: ${aiDuel.worst.name} (${aiDuel.worst.pct}%${aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳을 추천함` : ''})`, 'duel-worst')
+        el('p', `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (남긴 집 ${aiDuel.best.pct}% 일치)`, 'duel-best'),
+        el('p', `가장 어긋난 AI: ${aiDuel.worst.name} (${aiDuel.worst.pct}%${aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳을 추천함` : ''})`, 'duel-worst')
       );
       nodes.push(d);
     } else {
@@ -214,6 +214,11 @@ function why(x, idx) {
       $('n').textContent = said;
     };
     links.append(m1, m2, planBtn);
+    if (wall.id === here.id && typeof idx === 'number') {
+      const detail = el('a', '카페 상세 보기', 'detail-link');
+      detail.href = `/${wall.slug}/cafe/${x.slug ?? `cafe-${idx + 1}`}/`;
+      links.append(detail);
+    }
   } else {
     const mapUrl = naverMap(x.full), map = el('a', '네이버 지도 길찾기', 'map');
     map.href = mapUrl; map.target = '_blank'; map.rel = 'noopener';
@@ -280,14 +285,14 @@ async function saveCard(x, dinner = null) {
     ctx.fillStyle = '#ffd23e'; ctx.font = '400 32px "Do Hyeon", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const badge = dinner
       ? `1차 ${dinner.full} → 2차 ${x.full} (AI ${x.ai ?? 2}/6 추천)`
-      : (aiDuel ? `내 소울메이트 AI: ${aiDuel.best.name} (${aiDuel.best.pct}% 일치)`
+      : (aiDuel ? `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (${aiDuel.best.pct}% 일치)`
         : (matchStats(state) ? `우리 입맛 궁합 ${matchStats(state).score}% · ${x.ai >= 6 ? 'AI 6곳 만장일치' : `AI 6곳 중 ${x.ai ?? 2}곳 추천`}` : (x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집`)));
     ctx.fillText(badge, 72, 944, W - 144);
     ctx.fillStyle = '#fff'; ctx.font = '400 50px "Do Hyeon", sans-serif';
     ctx.fillText(x.full, 72, 994, W - 144);
     const fallbackTxt = x.vibe
-      ? `${x.dish} · ${x.vibe} 분위기로 AI 6곳 중 ${x.ai ?? 2}곳이 추천한 ${wall.place} 핫플이에요.`
-      : `${wall.place}에서 AI 6곳 중 ${x.ai ?? 2}곳이 추천한 ${x.dish} 전문점이에요.`;
+      ? `${x.dish} · ${x.vibe} 분위기로 AI 6곳 중 ${x.ai ?? 2}곳이 추천한 ${wall.place} 카페예요.`
+      : `${wall.place}에서 AI 6곳 중 ${x.ai ?? 2}곳이 추천한 ${x.dish} 가게예요.`;
     const quoteBody = x.say?.text ? `“${x.say.text}”` : fallbackTxt;
     ctx.fillStyle = '#f6ead9'; ctx.font = '400 28px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     const maxW = W - 144, lines = []; let line = '';
@@ -334,7 +339,7 @@ async function sendCourse(cafe) {
 async function send() {
   const done = state.pick !== null, url = link();
   const text = done
-    ? (aiDuel ? `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full} (내 입맛은 ${aiDuel.best.name}와 ${aiDuel.best.pct}% 일치!)` : `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}`)
+    ? (aiDuel ? `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full} (${aiDuel.best.name}와 남긴 집 ${aiDuel.best.pct}% 일치!)` : `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}`)
     : `${wall.place}에서 싫은 것만 떼 줘. 남는 데로 가자.`;
   try {
     if (navigator.share) { await navigator.share({ title: '이건 안 먹을래!', text, url }); said = '보냈어요. 답이 오면 그 링크를 여세요.'; if (done) said = '보냈어요.'; }

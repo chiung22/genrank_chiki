@@ -75,7 +75,7 @@ export function cafeKind(name, said) {
     for (const texts of said.values()) if (re.test(texts.flat().join(' '))) votes++;
     return { label, votes };
   }).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
-  return counts[0]?.label ?? (/커피|coffee|roast/i.test(all) ? '감성 커피' : '감성 카페');
+  return counts[0]?.label ?? (/커피|coffee|roast/i.test(all) ? '커피' : '카페');
 }
 const CAFE_VIBE = [
   ['폐공장·빈티지', /폐공장|인더스트리얼|벽돌|빈티지|창고형|레트로/],
@@ -92,7 +92,6 @@ const CAFE_VIBE = [
   ['포토존·감성', /포토존|사진|인스타|감성|예쁜|분위기/],
 ];
 export function cafeVibe(name, said) {
-  const all = [name, ...[...said.values()].flat(2)].join(' ');
   const hit = CAFE_VIBE.map(([label, re]) => {
     let votes = 0;
     for (const texts of said.values()) if (re.test(texts.flat().join(' '))) votes++;
@@ -100,16 +99,20 @@ export function cafeVibe(name, said) {
     return { label, votes };
   }).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
   if (hit.length) return hit.slice(0, 2).map(x => x.label).join(' · ');
-  return /감성|분위기|인테리어/.test(all) ? '감성 무드' : '동네 추천 무드';
+  return '';
 }
 export function buildCafes(cafeRaw, place) {
   if (!cafeRaw?.results?.length) return [];
   const C = shops(cafeRaw, place), names = Object.fromEntries(cafeRaw.results.flatMap(q => q.models.map(m => [m.model_id, m.name]))), text = Object.fromEntries(cafeRaw.results.map(q => [q.question.slug, q.question.text]));
   const picked = C.filter(s => s.ais > 1).slice(0, 6);
   if (picked.length < 6) for (const s of C) if (picked.length < 6 && !picked.includes(s)) picked.push(s);
-  return picked.map(s => {
+  const used = new Set();
+  return picked.map((s, idx) => {
     const q = cafeQuote(s, place, C.map(x => x.name)), at = s.qs[0], kind = cafeKind(s.name, s.said), vibe = cafeVibe(s.name, s.said);
-    return { dish: kind, vibe, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } };
+    let sl = safeSlug(s.slug, `cafe-${idx + 1}`);
+    if (used.has(sl)) sl = `${sl}-${idx + 1}`;
+    used.add(sl);
+    return { slug: sl, dish: kind, ...(vibe ? { vibe } : {}), shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } };
   });
 }
 export const short = (name, place) => {
