@@ -59,7 +59,7 @@ function peelIndices(targets, msg) {
       if (btn && off.has(idx)) btn.setAttribute('aria-pressed', 'true');
     }, order * 45);
   });
-  $('n').textContent = msg;
+  drawFaces(); $('n').textContent = msg;
   drawFilters();
 }
 function peelByGroup(group, label) {
@@ -133,6 +133,16 @@ function jurorSvg(m, yes) {
     <g class="qmark"><circle cx="84" cy="14" r="10.5" fill="#fffdf6" stroke="#26110d" stroke-width="2.4"/><text x="84" y="16" text-anchor="middle" dominant-baseline="middle" fill="#c9372c" font-family="'Do Hyeon',sans-serif" font-size="15">?</text></g>
   </svg>`;
 }
+// 아래 막대의 얼굴 6개. 방금 뗀 집을 추천한 AI만 시무룩해진다
+function drawFaces(i = null, peeled = true) {
+  const box = $('faces'); if (!box) return; box.hidden = step !== 'turn' || !hasAis(); if (box.hidden) return;
+  const picked = i === null ? [] : curItems()[i].ais ?? [];
+  box.replaceChildren(...AI_MODELS.map(m => {
+    const mine = picked.includes(m.key), sad = mine && peeled, f = el('span', '', mine ? (sad ? 'sad' : 'glad') : '');
+    f.innerHTML = `<svg viewBox="0 0 40 36"><ellipse cx="20" cy="18" rx="18" ry="16" fill="${JURY_META[m.key].body}" stroke="#fffdf6" stroke-width="1.6"/><ellipse cx="20" cy="18" rx="13" ry="10.5" fill="#fffdf6"/><path d="M15 15.5v2m10-2v2" stroke="#26110d" stroke-width="2.6" stroke-linecap="round"/><path d="${sad ? 'M15.5 24.5q4.5-4.5 9 0' : 'M15.5 21.5q4.5 4.5 9 0'}" fill="none" stroke="#26110d" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    return f;
+  }));
+}
 function naverMap(full) {
   return `https://map.naver.com/p/search/${encodeURIComponent(full.includes(wall.place) ? full : wall.place + ' ' + full)}`;
 }
@@ -155,7 +165,7 @@ function why(x, idx) {
     if (aiDuel) {
       const d = el('div', '', 'duel-card');
       d.append(
-        el('p', `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (남긴 집 ${aiDuel.best.pct}% 일치)`, 'duel-best'),
+        el('p', `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.pct}% 일치)`, 'duel-best'),
         el('p', `가장 어긋난 AI: ${aiDuel.worst.name} (${aiDuel.worst.pct}%${aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳을 추천함` : ''})`, 'duel-worst')
       );
       nodes.push(d);
@@ -168,6 +178,7 @@ function why(x, idx) {
       }
     }
   }
+  const links = el('p', '', 'links'); nodes.splice(1, 0, links); // 갈 곳을 알았으면 지도부터
   if (x.ai) nodes.push(el('p', x.ai >= 6 ? 'AI 배심원 6명 만장일치!' : `AI 배심원 6명 중 ${x.ai}명 찬성!`, x.ai >= 6 ? 'ai-badge unanimous' : 'ai-badge'));
   if (Array.isArray(x.ais) && x.ais.length) {
     const bench = el('div', '', 'jury-bench'), row = el('div', '', 'jury-row');
@@ -201,7 +212,6 @@ function why(x, idx) {
     srcBar.append(homeLink);
   }
   nodes.push(srcBar);
-  const links = el('p', '', 'links');
   if (isCafe) {
     const m1 = el('a', '1차 지도', 'map'), m2 = el('a', '2차 카페 지도', 'map');
     m1.href = naverMap(dinnerItem.full); m1.target = '_blank'; m1.rel = 'noopener';
@@ -220,7 +230,7 @@ function why(x, idx) {
       links.append(detail);
     }
   } else {
-    const mapUrl = naverMap(x.full), map = el('a', '네이버 지도 길찾기', 'map');
+    const mapUrl = naverMap(x.full), map = el('a', '네이버 지도', 'map');
     map.href = mapUrl; map.target = '_blank'; map.rel = 'noopener';
     const planBtn = el('button', '약속 멘트 복사', 'copy-plan'); planBtn.type = 'button';
     planBtn.onclick = async () => {
@@ -238,13 +248,12 @@ function why(x, idx) {
     if (wall.cafes?.length) {
       const cafeBtn = el('button', '2차 카페 이어서 떼기 →', 'cafe-next'); cafeBtn.type = 'button';
       cafeBtn.onclick = () => startCafe(x);
-      nodes.push(links, el('p', '', 'cafe-cta'));
+      nodes.push(el('p', '', 'cafe-cta'));
       nodes.at(-1).append(cafeBtn);
       $('why').replaceChildren(...nodes);
       return;
     }
   }
-  nodes.push(links);
   $('why').replaceChildren(...nodes);
 }
 async function saveCard(x, dinner = null) {
@@ -323,7 +332,9 @@ function startAiDuel() {
 }
 function buttons(list) {
   ['b1', 'b2', 'b3'].forEach((id, i) => { const b = $(id), it = list[i]; b.hidden = !it; if (it) { b.textContent = it[0]; b.onclick = it[1]; } });
+  $('b1').closest('footer > div').classList.toggle('solo', list.length === 1);
 }
+const withAi = m => m.name + (m.group === 'naver' ? '과' : '와'); // 네이버 탭과, Claude와
 function say(title, sub) { $('t').textContent = title; $('s').textContent = sub; }
 function go(next) { step = next; said = ''; if (next === 'turn' && phase === 'dining') aiDuel = null; draw(); scrollTo(0, 0); $('t').focus({ preventScroll: true }); }
 function reset() { phase = 'dining'; dinnerItem = null; cafeState = null; state = start(wall.items.length); off = new Set(); aiDuel = null; history.replaceState(null, '', location.pathname); go('turn'); }
@@ -339,7 +350,7 @@ async function sendCourse(cafe) {
 async function send() {
   const done = state.pick !== null, url = link();
   const text = done
-    ? (aiDuel ? `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full} (${aiDuel.best.name}와 남긴 집 ${aiDuel.best.pct}% 일치!)` : `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}`)
+    ? (aiDuel ? `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full} (${withAi(aiDuel.best)} ${aiDuel.best.pct}% 일치!)` : `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}`)
     : `${wall.place}에서 싫은 것만 떼 줘. 남는 데로 가자.`;
   try {
     if (navigator.share) { await navigator.share({ title: '이건 안 먹을래!', text, url }); said = '보냈어요. 답이 오면 그 링크를 여세요.'; if (done) said = '보냈어요.'; }
@@ -350,7 +361,7 @@ async function send() {
 function draw() {
   const show = step === 'turn' || step === 'end'; $('wall').hidden = !show; $('pass').hidden = show; $('n').textContent = said; $('why').hidden = true;
   $('wall').className = step === 'end' ? 'few' : (phase === 'cafe' ? 'cafes' : '');
-  drawFilters();
+  drawFilters(); drawFaces();
   if (phase === 'cafe') {
     const list = curItems();
     if (step === 'turn') {
@@ -381,7 +392,7 @@ function draw() {
     buttons(hasAis() ? [['링크 보내기', send], ['폰 넘기기', () => go('turn')], ['AI랑 같이 떼기', startAiDuel]] : [['링크 보내기', send], ['폰 넘기기', () => go('turn')]]);
   } else {
     const { items, agreed } = left(state), one = state.pick ?? (items.length === 1 ? items[0] : null), all = state.people === 2 ? '둘 다' : '모두';
-    if (one !== null) say(`오늘은 ${wall.items[one].dish}`, aiDuel ? `내 입맛은 ${aiDuel.best.name}와 ${aiDuel.best.pct}% 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
+    if (one !== null) say(`오늘은 ${wall.items[one].dish}`, aiDuel ? `내 입맛은 ${withAi(aiDuel.best)} ${aiDuel.best.pct}% 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
     else say(agreed ? `${all} 괜찮은 건 ${items.length}개` : `${all} 괜찮은 건 없네요`, agreed ? '여기서 아무거나 골라도 아무도 안 싫어해요.' : '제일 적게 떼인 것만 다시 붙였어요. AI에게 맡겨 볼까요?');
     $('wall').replaceChildren(...(one !== null ? [one] : items).map(i => paper(i, false)));
     if (one !== null) { $('wall').className = 'one'; why(wall.items[one], one); $('why').hidden = false; }
@@ -390,7 +401,11 @@ function draw() {
       : [[agreed ? 'AI 추천으로 뽑기' : 'AI가 골라주기', () => { state = chooseByAi(state, wall.items); go('end'); }], ['한 명 더', () => go('turn')], ['처음부터', reset]]);
   }
 }
-function tell() { $('n').textContent = off.size ? `${off.size}개 뗐어요. 다시 누르면 붙어요.` : '싫은 게 없으면 그냥 넘겨요.'; }
+function tell(i = null) {
+  const x = i === null ? null : curItems()[i], n = x?.ais?.length ?? 0;
+  drawFaces(i, i !== null && off.has(i));
+  $('n').textContent = !off.size ? '싫은 게 없으면 그냥 넘겨요.' : n && off.has(i) ? `${n === 6 ? 'AI 6곳이 다' : `AI ${n}곳이`} 추천한 집이었어요.` : `${off.size}개 뗐어요. 다시 누르면 붙어요.`;
+}
 $('wall').onclick = e => {
   const b = e.target.closest('.slot'); if (!b) return; const i = Number(b.dataset.i);
   if (step === 'end') {
@@ -399,14 +414,14 @@ $('wall').onclick = e => {
   }
   const len = curItems().length;
   if (off.has(i)) off.delete(i); else if (off.size === len - 1) { $('n').textContent = '하나는 남겨 주세요.'; return; } else off.add(i);
-  b.setAttribute('aria-pressed', off.has(i)); tell(); drawFilters();
+  b.setAttribute('aria-pressed', off.has(i)); tell(i); drawFilters();
 };
 async function open() {
   const got = unpack(location.hash); wall = here;
   let slowTimer = null;
   try {
     if (got && got.wall !== here.id) {
-      $('wall').hidden = $('why').hidden = $('pass').hidden = true;
+      $('wall').hidden = $('why').hidden = $('pass').hidden = $('faces').hidden = true;
       say('지난 벽을 불러오는 중이에요', '잠시만 기다려 주세요.');
       $('n').textContent = '이전 주 데이터를 가져오고 있어요.';
       slowTimer = setTimeout(() => { $('n').textContent = '응답이 평소보다 느려요. 잠시만 기다려 주세요.'; }, 2000);
@@ -423,7 +438,7 @@ async function open() {
     if (!got && location.hash.length > 1) $('n').textContent = '링크가 잘려서 새로 시작해요.';
   } catch (err) {
     clearTimeout(slowTimer);
-    wall = here; $('wall').hidden = $('why').hidden = true; if ($('filters')) $('filters').hidden = true;
+    wall = here; $('wall').hidden = $('why').hidden = $('faces').hidden = true; if ($('filters')) $('filters').hidden = true;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const detail = offline ? '인터넷 연결이 끊겨 있어요. 연결 후 다시 눌러 주세요.'
       : err?.name === 'TimeoutError' ? '응답이 너무 오래 걸려 멈췄어요. 다시 시도해 주세요.'

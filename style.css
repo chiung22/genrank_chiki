@@ -10,7 +10,7 @@ header{padding:14px 20px 4px;max-width:760px;width:100%;margin:auto}
 h1,h2,h3,.go,.slot b,.big{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400}
 h1{font-size:clamp(29px,8.2vw,48px);line-height:1.1;margin:0;text-wrap:balance}h1:focus{outline:0}
 header p{margin:5px 0 0}
-.src-bar{margin:6px 0 0;font-size:13px;opacity:.92}.src-bar a{text-decoration:underline;text-underline-offset:3px}
+.src-bar{margin:6px 0 0;font-size:13px;opacity:.92}.src-bar a{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .filters{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .chip{font:400 14px/1 "Do Hyeon",sans-serif;padding:7px 12px;border:1.5px solid color-mix(in srgb,var(--on) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--foot) 35%,transparent);color:var(--on);cursor:pointer;transition:transform .12s,background .15s}
 .chip:hover,.chip:focus-visible{background:var(--go);color:var(--ink);border-color:var(--go);outline:0}
@@ -29,8 +29,9 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 @media(hover:hover){.slot:not([aria-pressed=true]):hover b{transform:rotate(var(--r)) translateY(-5px) scale(1.03);box-shadow:7px 11px 0 var(--shade)}}
 .slot i{font-style:normal;font-size:clamp(23px,7.2vw,36px);line-height:1;white-space:nowrap}.slot i.l4{font-size:clamp(20px,6vw,30px)}.slot i.l5{font-size:clamp(14px,4.5vw,25px)}
 .slot small{font-size:15px;line-height:1.1;max-height:100%;color:#7a2018;word-break:keep-all;overflow-wrap:normal}
-.slot b.long-shop small{font-size:12px;line-height:1.05}
-.stamp{position:absolute;left:5px;bottom:5px;writing-mode:horizontal-tb;font:400 11px/1 "Do Hyeon",sans-serif;padding:2px 4px;border:1.5px solid #c9372c;border-radius:3px;color:#c9372c;background:#fffdf6eb;transform:rotate(-9deg);letter-spacing:.02em;pointer-events:none}
+.slot b.long-shop small{font-size:12px;line-height:1.05;word-break:break-all}
+.lost{display:grid;justify-items:center;gap:30px}.lost .slot{width:136px;cursor:default}.lost .go{display:inline-flex;align-items:center;text-decoration:none}#app .lost .go{color:var(--ink)}
+.stamp{position:absolute;left:5px;bottom:5px;writing-mode:horizontal-tb;font:400 12px/1 "Do Hyeon",sans-serif;padding:2px 4px;border:1.5px solid #c9372c;border-radius:3px;color:#c9372c;background:#fffdf6eb;transform:rotate(-9deg);letter-spacing:.02em;pointer-events:none}
 .stamp.new{border-color:#1b4d89;color:#1b4d89}
 .slot::before{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font:400 17px/1.1 "Do Hyeon",sans-serif;opacity:.6;text-decoration:line-through}
 .slot::after{content:"";position:absolute;top:-10px;left:50%;width:34px;height:15px;margin-left:-17px;background:#ffd23ee6;transform:rotate(-3deg);transition:opacity .2s}
@@ -41,13 +42,13 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 .slot.cafe-slot b{writing-mode:horizontal-tb;text-orientation:mixed;padding:12px 8px 8px;text-align:center;gap:4px}
 .slot.cafe-slot .art-box{display:block;line-height:0}
 .slot.cafe-slot .c-art{width:clamp(46px,12vw,72px);height:auto;display:block;margin:0 auto}
-.slot.cafe-slot small{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:11px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
+.slot.cafe-slot small{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9372c;color:#fffdf6;font-size:12px;line-height:1.15;letter-spacing:.02em;white-space:nowrap}
 .slot.cafe-slot i{font-size:clamp(13px,3.2vw,17px);line-height:1.18;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.slot.cafe-slot .vibe{font:700 10px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot.cafe-slot .vibe{font:700 12px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#7a5248;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .one .slot.cafe-slot .c-art{width:68px}
 .one .slot.cafe-slot i{font-size:17px;line-height:1.18}
-.one .slot.cafe-slot small{font-size:11px;padding:2px 8px}
-.one .slot.cafe-slot .vibe{font-size:10.5px}
+.one .slot.cafe-slot small{font-size:12px;padding:2px 8px}
+.one .slot.cafe-slot .vibe{font-size:12px}
 #why{max-width:540px;margin:14px auto 0;text-align:center}#why p{margin:0 0 8px}#why .big{font-size:24px;line-height:1.2}
 #why .ai-badge{display:inline-block;margin:0 0 8px;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--foot) 70%,transparent);color:var(--go);font:400 15px/1.2 "Do Hyeon",sans-serif;letter-spacing:.02em}
 #why .ai-badge.unanimous{background:var(--go);color:var(--ink)}
@@ -63,7 +64,7 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 #why .juror.yes svg{animation:jury-hop .45s cubic-bezier(.2,1.4,.4,1) var(--d,0ms) both}
 #why .juror.no .head-tilt{transform-origin:50px 52px;animation:jury-tilt 2.4s ease-in-out var(--d,0ms) infinite}
 #why .juror.no .qmark{transform-origin:84px 14px;animation:jury-q 2.4s ease-in-out var(--d,0ms) infinite}
-#why .j-name{font:400 11.5px/1.1 "Do Hyeon",sans-serif;color:var(--on);white-space:nowrap}
+#why .j-name{font:400 13px/1.1 "Do Hyeon",sans-serif;color:var(--on);white-space:nowrap}
 #why .jury-desk{height:8px;margin-top:3px;border-radius:6px;background:linear-gradient(#6b2e1e,#42180e);box-shadow:0 3px 0 #26110d}
 @keyframes jury-hop{0%{transform:translateY(10px) scale(.92)}70%{transform:translateY(-4px) scale(1.04)}100%{transform:translateY(0) scale(1)}}
 @keyframes jury-tilt{0%,100%{transform:rotate(0deg)}30%{transform:rotate(10deg)}70%{transform:rotate(-8deg)}}
@@ -73,9 +74,9 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 #why .why-src{margin:0 0 10px;font-size:12.5px;opacity:.92}
 #why .why-src a{color:var(--go);text-decoration:underline;text-underline-offset:3px}
 .cat-nav{margin:24px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent);font-size:14px}.cat-nav a{color:var(--red);font-weight:700;text-decoration:underline}
-#why .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+#why .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 10px}
 #why .map{display:inline-block;padding:9px 16px;border-radius:8px;background:var(--on);color:#26110d;text-decoration:none;font-size:14px;font-weight:700}
-#why .copy-plan,#why .detail-link{display:inline-block;padding:9px 14px;border-radius:8px;background:color-mix(in srgb,var(--foot) 48%,transparent);color:var(--on);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--on) 55%,transparent);border:0;font:700 14px/1.2 inherit;text-decoration:none;cursor:pointer}
+#why .copy-plan,#why .detail-link{display:inline-block;padding:9px 14px;border-radius:8px;background:color-mix(in srgb,var(--foot) 48%,transparent);color:var(--on);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--on) 55%,transparent);border:0;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
 #why .copy-plan:hover,#why .detail-link:hover{background:var(--go);color:var(--ink);box-shadow:none}
 #why .cafe-cta{margin:10px 0 6px}
 #why .cafe-next{font:400 18px/1 "Do Hyeon",sans-serif;padding:10px 20px;border:0;border-radius:10px;background:var(--go);color:var(--ink);box-shadow:0 3px 0 #a77f00;cursor:pointer}
@@ -112,7 +113,9 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 .pass-card .pass-steps{margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--ink) 25%,transparent);font:400 15px/1.35 "Do Hyeon",sans-serif;color:#7a2018}
 footer{position:sticky;bottom:0;z-index:2;background:var(--foot);color:#fff;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px))}
 footer>div{max-width:720px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
-footer p{margin:0;flex:1 1 180px;min-width:0}
+.now{flex:1 1 180px}footer p{margin:0}
+#faces{display:flex;gap:4px;margin-bottom:3px}#faces svg{display:block;width:30px;height:27px}#faces .sad svg{animation:face-no .4s}#faces .glad svg{animation:face-yes .4s}
+@keyframes face-no{25%{transform:translateX(-3px) rotate(-8deg)}75%{transform:translateX(3px) rotate(8deg)}}@keyframes face-yes{50%{transform:translateY(-6px)}}
 .go{font-size:23px;line-height:1;min-height:54px;padding:10px 24px;border:0;border-radius:8px;background:var(--go);color:var(--ink);cursor:pointer;max-width:100%}
 .go.sub{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #fff9;font-size:19px;padding:10px 16px}
 .go:focus-visible,a:focus-visible,select:focus-visible{outline:4px solid light-dark(#26110d,#fff);outline-offset:3px}footer .go:focus-visible{outline-color:#fff}
@@ -122,8 +125,8 @@ footer p{margin:0;flex:1 1 180px;min-width:0}
 #list h3{font-size:24px;line-height:1.2;margin:0;color:var(--red)}#list h3 span{color:var(--text);font-size:19px}
 cite{font-style:normal;font-weight:700;font-size:15px}.src{font-size:15px}#list a{color:inherit}
 #list nav a{display:inline-block;padding:9px 10px 9px 0}
-@media(max-width:480px){footer{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}footer>div{gap:8px 10px}.btns{width:100%;margin-left:0;gap:6px;justify-content:flex-end}.go{font-size:17px;min-height:46px;padding:8px 13px}.go.sub{font-size:14.5px;min-height:46px;padding:8px 10px}}
-@media(prefers-reduced-motion:reduce){.slot b,#why .juror svg,#why .juror .head-tilt,#why .juror .qmark{transition:none;animation:none}}
+@media(max-width:480px){footer{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}footer>div{gap:8px 10px}.btns{width:100%;margin-left:0;gap:6px;justify-content:flex-end}.go{font-size:17px;min-height:46px;padding:8px 13px}.go.sub{font-size:14.5px;min-height:46px;padding:8px 10px}footer .solo{flex-wrap:nowrap}.solo .now{flex:1 1 0}.solo .btns{width:auto;flex:none}.now p{font-size:15px;line-height:1.35}#faces{gap:2px}#faces svg{width:27px;height:24px}}
+@media(prefers-reduced-motion:reduce){.slot b,#faces svg,#why .juror svg,#why .juror .head-tilt,#why .juror .qmark{transition:none;animation:none}}
 .place{font:400 20px/1 "Do Hyeon",sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 13px;color:var(--ink);background:var(--go);border:0;border-radius:8px;cursor:pointer;white-space:nowrap}.place svg,#near svg{width:18px;height:18px;flex:none}
 .place:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .from{margin:0;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:14px;color:#fff;background:var(--foot)}.from a{color:inherit;display:inline-block;padding:4px 0}
