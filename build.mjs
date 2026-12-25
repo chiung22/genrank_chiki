@@ -36,7 +36,7 @@ ${share(path, title, '싫은 것만 떼 줘. 남는 데로 가자.', w.slug)}${l
   <div id="why" hidden></div></main>
   <footer><div><p id="n" aria-live="polite">싫은 게 없으면 그냥 넘겨요.</p><span class="btns"><button class="go sub" id="b3" hidden></button><button class="go sub" id="b2" hidden></button><button class="go" id="b1">다 뗐어요</button></span></div></footer>
 </div>
-<p class="from">가게 자료 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> ${day(w.week)} 주. <a href="/${w.slug}/from/">어떻게 골랐나요</a></p>
+<p class="from">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(w.week)} 주) · <a href="/${w.slug}/from/">어떻게 골랐나요</a></p>
 <dialog id="find" data-slug="${w.slug}" aria-label="동네 찾기">
   <form id="ask"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="동네 이름 (예: 홍대, 잠실)" aria-label="동네 이름"><button type="button" id="shut">닫기</button></form>
   <div class="row"><button type="button" id="near"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 1v4m0 10v4M1 10h4m10 0h4"/></svg>내 주변</button><p id="msg" aria-live="polite"></p></div>
@@ -70,7 +70,7 @@ ${share(`/${w.slug}/from/`, t, `${w.place}에서 AI 두 곳 이상이 말한 가
   <p>AI가 많이 말했다는 뜻이고 맛의 순위는 아닙니다. 음식 이름은 AI 답에서 뽑았고, 문을 닫았거나 메뉴가 바뀐 곳이 있을 수 있으니 가기 전에 지도에서 확인하세요.</p>
   <h2>다른 동네</h2>
   <nav>${index.map(r => `<a href="/${r.slug}/from/">${esc(r.place)}</a>`).join(' ')}</nav>
-  <p class="src">가게 자료 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>, ${day(w.week)}에 시작한 주. 뗀 것은 링크에만 담기고 어디에도 저장하지 않습니다. ‘내 주변’의 위치는 이 기기 안에서만 계산합니다. 지도 그림은 OpenStreetMap에서 받아 오며, 동네 경계 자료는 통계청(2018)입니다.</p>
+  <p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(w.week)}에 시작한 주). 뗀 것은 링크에만 담기고 어디에도 저장하지 않습니다. ‘내 주변’의 위치는 이 기기 안에서만 계산합니다. 지도 그림은 OpenStreetMap에서 받아 오며, 동네 경계 자료는 통계청(2018)입니다.</p>
 </section>
 </body>
 </html>

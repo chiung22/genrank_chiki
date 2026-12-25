@@ -182,7 +182,7 @@ async function saveCard(x) {
       if (x.say.ai) { ctx.fillStyle = '#ffd23ecc'; ctx.font = '400 24px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; ctx.fillText(`— ${x.say.ai}`, 72, 1072 + Math.min(lines.length, 3) * 42 + 8); }
     }
     ctx.fillStyle = '#ffffff99'; ctx.font = '400 22px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-    ctx.fillText(`싫은 것만 떼기 · tte-jwo.vercel.app · 자료 GenRank.com (${wall.week} 주)`, 72, 1284);
+    ctx.fillText(`이건 안 먹을래! · tte-jwo.vercel.app · 출처: GenRank.com (${wall.week} 주)`, 72, 1284);
     const a = document.createElement('a');
     a.href = cv.toDataURL('image/png');
     a.download = `tte-jwo-${wall.place}-${x.dish}.png`;
