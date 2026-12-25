@@ -21,8 +21,8 @@ function recordHate(indices) {
 function paper(i, on) {
   const x = curItems()[i], isCafe = phase === 'cafe';
   const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? '2차 카페' : x.shop;
-  const b = el('button', '', 'slot'), p = el('b', '', (!isCafe && x.shop.length >= 6) ? 'long-shop' : ''), big = el('i', mainTxt);
-  if (mainTxt.length > 3) big.className = mainTxt.length > 4 ? 'l5' : 'l4';
+  const b = el('button', '', isCafe ? 'slot cafe-slot' : 'slot'), p = el('b', '', (!isCafe && x.shop.length >= 6) ? 'long-shop' : ''), big = el('i', mainTxt);
+  if (!isCafe && mainTxt.length > 3) big.className = mainTxt.length > 4 ? 'l5' : 'l4';
   b.dataset.i = i; b.dataset.n = mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
   p.append(big, el('small', subTxt));
   if (x.isNew || x.ai >= 6) p.append(el('em', x.isNew ? 'NEW' : '6/6', x.isNew ? 'stamp new' : 'stamp'));

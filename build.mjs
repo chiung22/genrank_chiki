@@ -49,8 +49,8 @@ function nationalReport(allWalls) {
     ...d, nPct: Math.round((d.naver / d.total) * 100), gPct: Math.round((d.global / d.total) * 100),
     diff: Math.round(((d.naver - d.global) / d.total) * 100),
   }));
-  const naverFav = [...dishes].sort((a, b) => b.diff - a.diff || b.total - a.total).slice(0, 5);
-  const globalFav = [...dishes].sort((a, b) => a.diff - b.diff || b.total - a.total).slice(0, 5);
+  const naverFav = [...dishes].sort((a, b) => b.nPct - a.nPct || b.diff - a.diff || b.total - a.total).slice(0, 5);
+  const globalFav = [...dishes].sort((a, b) => (b.gPct - b.nPct) - (a.gPct - a.nPct) || b.total - a.total).slice(0, 5);
   const totalShops = rows.reduce((s, x) => s + x.w.items.length, 0);
   const totalCafes = rows.reduce((s, x) => s + (x.w.cafes?.length ?? 0), 0);
   const totalUnanimous = rows.reduce((s, x) => s + x.an.unanimous.length, 0);
@@ -84,10 +84,10 @@ ${share(p, t, desc, HOME)}${ld({ '@type': 'Report', name: t, url: SITE + p, desc
   <ul class="brief-shops">${nat.topSplit.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>네이버 단독 픽 ${x.an.naverOnly.length}곳${x.an.naverOnly.length ? `(${esc(x.an.naverOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''} · 글로벌 단독 픽 ${x.an.globalOnly.length}곳${x.an.globalOnly.length ? `(${esc(x.an.globalOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''}</p><p class="mini-src"><a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`).join('')}</ul>
   <h2>네이버 AI vs 글로벌 AI 의견이 가장 일치하는 동네 TOP 5</h2>
   <ul class="brief-shops">${nat.topAgree.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>${x.an.unanimous.length ? `6대 AI 만장일치: ${esc(x.an.unanimous.map(s => `${s.shop}(${s.dish})`).join(', '))}` : `최다 합의: ${esc(x.w.items[0].shop)}(${esc(x.w.items[0].dish)})`}</p><p class="mini-src"><a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`).join('')}</ul>
-  <h2>메뉴별 편애 격차 — 네이버 AI 편애 vs 글로벌 AI 편애 (전국 6곳 이상 등장 메뉴)</h2>
+  <h2>메뉴별 편애 격차 — 네이버 AI 추천률 TOP 5 vs 글로벌 AI 편중 TOP 5 (전국 6곳 이상 등장 메뉴)</h2>
   <div class="split-two">
-    <div><h3>네이버 AI가 더 자주 꼽는 메뉴 TOP 5</h3><ul class="brief-models">${nat.naverFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>네이버 ${d.nPct}% vs 글로벌 ${d.gPct}%</strong></li>`).join('')}</ul></div>
-    <div><h3>글로벌 AI가 더 자주 꼽는 메뉴 TOP 5</h3><ul class="brief-models">${nat.globalFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>글로벌 ${d.gPct}% vs 네이버 ${d.nPct}%</strong></li>`).join('')}</ul></div>
+    <div><h3>네이버 AI 추천률 TOP 5</h3><ul class="brief-models">${nat.naverFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>네이버 ${d.nPct}% · 글로벌 ${d.gPct}%</strong></li>`).join('')}</ul></div>
+    <div><h3>글로벌 AI 편중이 가장 큰 메뉴 TOP 5</h3><ul class="brief-models">${nat.globalFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>글로벌 ${d.gPct}% vs 네이버 ${d.nPct}%</strong></li>`).join('')}</ul></div>
   </div>
   <h2>전국 56개 상권 바로가기</h2>
   <nav>${nat.rows.map(x => `<a href="/${x.w.slug}/">${esc(x.w.place)}(${x.an.overlapPct}%)</a>`).join(' ')}</nav>
