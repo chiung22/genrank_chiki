@@ -45,14 +45,71 @@ export function cafeQuote(s, place, others) {
   }
   return all.sort((a, b) => a.k - b.k)[0] ?? null;
 }
+const CAFE_KIND = [
+  ['소금빵', /소금빵/],
+  ['베이글', /베이글/],
+  ['도넛', /도넛|도너츠/],
+  ['파이·타르트', /파이|타르트|에그타르트|키슈/],
+  ['케이크', /케이크|치즈케이크|티라미수|밀푀유|쇼트케이크/],
+  ['와플·크로플', /크로플|와플|팬케이크|프렌치토스트/],
+  ['구움과자', /휘낭시에|마들렌|까눌레|스콘|쿠키|마카롱|약과/],
+  ['빙수·젤라또', /빙수|젤라또|아이스크림|파르페/],
+  ['티하우스', /티하우스|티 ?룸|홍차|밀크티|말차|녹차|전통차|보이차|차 ?전문/],
+  ['에스프레소바', /에스프레소 ?바|에스프레소/],
+  ['브런치', /브런치|샌드위치|샐러드|파니니/],
+  ['한옥 카페', /한옥/],
+  ['오션뷰', /오션뷰|바다 ?뷰|바다가 ?보이|해변|바닷가/],
+  ['루프탑·뷰', /루프탑|리버뷰|강뷰|시티뷰|남산뷰|전망|뷰 ?맛집/],
+  ['갤러리 카페', /갤러리|전시|복합문화|창고형|폐공장/],
+  ['북카페', /북카페|서점|책/],
+  ['베이커리', /베이커리|빵집|빵|크루아상|바게트|식빵|브레드|페이스트리/],
+  ['로스터리', /로스터리|로스팅|스페셜티|핸드드립|드립 ?커피|원두|싱글 ?오리진|브루잉/],
+  ['디저트', /디저트|푸딩|크림|달콤/],
+  ['대형 카페', /대형|넓은|정원|마당|테라스/],
+];
+export function cafeKind(name, said) {
+  const all = [name, ...[...said.values()].flat(2)].join(' ');
+  for (const [label, re] of CAFE_KIND) if (re.test(name)) return label;
+  const counts = CAFE_KIND.map(([label, re]) => {
+    let votes = 0;
+    for (const texts of said.values()) if (re.test(texts.flat().join(' '))) votes++;
+    return { label, votes };
+  }).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
+  return counts[0]?.label ?? (/커피|coffee|roast/i.test(all) ? '감성 커피' : '감성 카페');
+}
+const CAFE_VIBE = [
+  ['폐공장·빈티지', /폐공장|인더스트리얼|벽돌|빈티지|창고형|레트로/],
+  ['갤러리·전시', /갤러리|전시|복합문화|조형물|예술/],
+  ['한옥·고즈넉', /한옥|고즈넉|전통|기와/],
+  ['오션뷰', /오션뷰|바다 ?뷰|바다가|해변|바닷가/],
+  ['정원·자연뷰', /정원|숲|산 ?뷰|강뷰|리버뷰|호수|마당|테라스|통창|야외/],
+  ['루프탑', /루프탑|옥상/],
+  ['조용·차분', /조용|차분|대화하기|작업|한적|여유|카공|독서/],
+  ['아늑·우드톤', /아늑|따뜻|우드|포근|코지|소박|골목/],
+  ['힙한·모던', /모던|미니멀|세련|감각적|유니크|트렌디|힙한|힙하|플래그십/],
+  ['대형 공간', /대형|넓은|층고|복층|2층|3층|탁 ?트인/],
+  ['유럽 감성', /유럽|파리|프랑스|이국적|앤틱|클래식/],
+  ['포토존·감성', /포토존|사진|인스타|감성|예쁜|분위기/],
+];
+export function cafeVibe(name, said) {
+  const all = [name, ...[...said.values()].flat(2)].join(' ');
+  const hit = CAFE_VIBE.map(([label, re]) => {
+    let votes = 0;
+    for (const texts of said.values()) if (re.test(texts.flat().join(' '))) votes++;
+    if (re.test(name)) votes += 2;
+    return { label, votes };
+  }).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
+  if (hit.length) return hit.slice(0, 2).map(x => x.label).join(' · ');
+  return /감성|분위기|인테리어/.test(all) ? '감성 무드' : '동네 추천 무드';
+}
 export function buildCafes(cafeRaw, place) {
   if (!cafeRaw?.results?.length) return [];
   const C = shops(cafeRaw, place), names = Object.fromEntries(cafeRaw.results.flatMap(q => q.models.map(m => [m.model_id, m.name]))), text = Object.fromEntries(cafeRaw.results.map(q => [q.question.slug, q.question.text]));
   const picked = C.filter(s => s.ais > 1).slice(0, 6);
   if (picked.length < 6) for (const s of C) if (picked.length < 6 && !picked.includes(s)) picked.push(s);
   return picked.map(s => {
-    const q = cafeQuote(s, place, C.map(x => x.name)), at = s.qs[0];
-    return { dish: '카페', shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } };
+    const q = cafeQuote(s, place, C.map(x => x.name)), at = s.qs[0], kind = cafeKind(s.name, s.said), vibe = cafeVibe(s.name, s.said);
+    return { dish: kind, vibe, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } };
   });
 }
 export const short = (name, place) => name.replace(/\s*\(.*?\)/g, '').replace(new RegExp(`\\s+(더)?${place}(\\S*점)?$|\\s+\\S*(본점|직영점|점)$`), '').trim() || name;

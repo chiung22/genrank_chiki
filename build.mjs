@@ -143,7 +143,7 @@ ${share(path, title, '싫은 것만 떼 줘. 남는 데로 가자.', w.slug)}${l
   <div class="row"><button type="button" id="near"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 1v4m0 10v4M1 10h4m10 0h4"/></svg>내 주변</button><p id="msg" aria-live="polite"></p></div>
   <ul id="hits" hidden></ul><div id="map"></div>
 </dialog>
-<script type="application/json" id="data">${JSON.stringify({ id: w.id, slug: w.slug, place: w.place, week: w.week, items: w.items.map(({ dish, shop, full, ai, ais, say, q, ask, isNew }) => ({ dish, shop, full, ai, ...(ais ? { ais } : {}), say, q, ask, ...(isNew ? { isNew: true } : {}) })), ...(w.cafes?.length ? { cafes: w.cafes.map(({ dish, shop, full, ai, ais, say, q, ask }) => ({ dish, shop, full, ai, ...(ais ? { ais } : {}), say, q, ask })) } : {}) }).replaceAll('<', '\\u003c')}</script>
+<script type="application/json" id="data">${JSON.stringify({ id: w.id, slug: w.slug, place: w.place, week: w.week, items: w.items.map(({ dish, shop, full, ai, ais, say, q, ask, isNew }) => ({ dish, shop, full, ai, ...(ais ? { ais } : {}), say, q, ask, ...(isNew ? { isNew: true } : {}) })), ...(w.cafes?.length ? { cafes: w.cafes.map(({ dish, vibe, shop, full, ai, ais, say, q, ask }) => ({ dish, ...(vibe ? { vibe } : {}), shop, full, ai, ...(ais ? { ais } : {}), say, q, ask })) } : {}) }).replaceAll('<', '\\u003c')}</script>
 <script type="module" src="/app.js"></script>
 <script type="module" src="/map.js"></script>
 </body>

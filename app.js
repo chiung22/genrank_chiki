@@ -20,14 +20,17 @@ function recordHate(indices) {
 }
 function paper(i, on) {
   const x = curItems()[i], isCafe = phase === 'cafe';
-  const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? '2차 카페' : x.shop;
+  const mainTxt = isCafe ? x.shop : x.dish, subTxt = isCafe ? (x.dish || '감성 카페') : x.shop;
   const b = el('button', '', isCafe ? 'slot cafe-slot' : 'slot'), p = el('b', '', (!isCafe && x.shop.length >= 6) ? 'long-shop' : ''), big = el('i', mainTxt);
   if (!isCafe && mainTxt.length > 3) big.className = mainTxt.length > 4 ? 'l5' : 'l4';
-  b.dataset.i = i; b.dataset.n = mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
-  p.append(big, el('small', subTxt));
+  b.dataset.i = i; b.dataset.n = isCafe ? `${subTxt} · ${mainTxt}` : mainTxt; b.style.setProperty('--r', TILT[i % TILT.length] + 'deg'); p.setAttribute('aria-hidden', 'true');
+  if (isCafe) {
+    p.append(el('small', subTxt), big);
+    if (x.vibe) p.append(el('span', x.vibe, 'vibe'));
+  } else p.append(big, el('small', subTxt));
   if (x.isNew || x.ai >= 6) p.append(el('em', x.isNew ? 'NEW' : '6/6', x.isNew ? 'stamp new' : 'stamp'));
   b.append(p);
-  if (step === 'turn') { b.setAttribute('aria-label', `${mainTxt}, ${subTxt} 떼기`); b.setAttribute('aria-pressed', on); } else b.setAttribute('aria-label', `${mainTxt}, ${subTxt}`);
+  if (step === 'turn') { b.setAttribute('aria-label', `${subTxt}, ${mainTxt} 떼기`); b.setAttribute('aria-pressed', on); } else b.setAttribute('aria-label', `${subTxt}, ${mainTxt}`);
   return b;
 }
 function peelIndices(targets, msg) {
