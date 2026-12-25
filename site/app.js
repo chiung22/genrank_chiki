@@ -50,6 +50,34 @@ function drawFilters() {
   }
   box.replaceChildren(...kids);
 }
+const JURY_META = {
+  gpt: { short: 'GPT', body: '#10a37f', ring: '#0b7a5e' },
+  claude: { short: 'Claude', body: '#d97757', ring: '#b45638' },
+  gemini: { short: 'Gemini', body: '#5b7cfa', ring: '#3857d6' },
+  google: { short: 'Google', body: '#f5b400', ring: '#c78c00' },
+  ntab: { short: 'N탭', body: '#03c75a', ring: '#029644' },
+  nbrief: { short: 'N브리핑', body: '#00a878', ring: '#007d59' },
+};
+function jurorSvg(m, yes) {
+  const c = JURY_META[m.key] ?? { short: m.name, body: '#888', ring: '#555' };
+  const body = yes ? c.body : '#7a6560', ring = yes ? c.ring : '#584743';
+  const fs = c.short.length > 4 ? 10.5 : (c.short.length > 3 ? 12 : 14);
+  const armL = yes
+    ? `<path d="M26 62 C12 58 7 40 13 24 C17 16 25 18 25 27 C25 36 27 46 34 50 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>`
+    : `<path d="M27 58 C16 61 13 73 18 79 C22 83 28 79 29 70 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>`;
+  const armR = `<path d="M73 58 C84 61 87 73 82 79 C78 83 72 79 71 70 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>`;
+  const sign = yes
+    ? `<g class="sign"><circle cx="15" cy="14" r="11" fill="#ffd23e" stroke="#26110d" stroke-width="2.4"/><path d="M10.5 14.2 L13.8 17.5 L20 10.8" fill="none" stroke="#26110d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>`
+    : '';
+  return `<svg viewBox="0 0 100 104" aria-hidden="true">
+    ${armL}${armR}
+    <path d="M31 53 C31 46 69 46 69 53 L71 78 C71 84 65 86 60 86 L57 96 C55 100 49 100 49 95 L49 85 L51 85 L51 95 C51 100 45 100 43 96 L40 86 C35 86 29 84 29 78 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
+    <ellipse cx="50" cy="36" rx="28" ry="23" fill="${body}" stroke="#26110d" stroke-width="2.8"/>
+    <ellipse cx="50" cy="36" rx="21" ry="15.5" fill="#fffdf6" stroke="${ring}" stroke-width="2.2"/>
+    <text x="50" y="38.5" text-anchor="middle" dominant-baseline="middle" fill="#26110d" font-family="'Do Hyeon',sans-serif" font-size="${fs}">${c.short}</text>
+    ${sign}
+  </svg>`;
+}
 function why(x) {
   const nodes = [el('p', x.full, 'big')];
   if (aiDuel) {
@@ -67,14 +95,19 @@ function why(x) {
       nodes.push(el('p', `우리 입맛 궁합 ${st.score}%${outTxt}`, 'compat'));
     }
   }
-  if (x.ai) nodes.push(el('p', x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai}곳이 추천한 집`, x.ai >= 6 ? 'ai-badge unanimous' : 'ai-badge'));
+  if (x.ai) nodes.push(el('p', x.ai >= 6 ? 'AI 배심원 6명 만장일치!' : `AI 배심원 6명 중 ${x.ai}명 찬성!`, x.ai >= 6 ? 'ai-badge unanimous' : 'ai-badge'));
   if (Array.isArray(x.ais) && x.ais.length) {
-    const ox = el('div', '', 'ox-grid');
-    for (const m of AI_MODELS) {
-      const yes = x.ais.includes(m.key);
-      ox.append(el('span', `${m.name} ${yes ? '✔' : '✖'}`, yes ? 'ox yes' : 'ox no'));
-    }
-    nodes.push(ox);
+    const bench = el('div', '', 'jury-bench'), row = el('div', '', 'jury-row');
+    AI_MODELS.forEach((m, idx) => {
+      const yes = x.ais.includes(m.key), fig = el('div', '', yes ? 'juror yes' : 'juror no');
+      fig.style.setProperty('--d', `${idx * 65}ms`);
+      fig.setAttribute('aria-label', `${m.name} ${yes ? '찬성' : '미추천'}`);
+      fig.innerHTML = jurorSvg(m, yes);
+      fig.append(el('span', m.name, 'j-name'));
+      row.append(fig);
+    });
+    bench.append(row, el('div', '', 'jury-desk'));
+    nodes.push(bench);
   }
   if (x.say?.text) {
     const q = el('blockquote', '', 'quote'), c = el('cite', x.say.ai ? `— ${x.say.ai}` : '');

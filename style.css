@@ -32,17 +32,25 @@ main{display:grid;align-content:center;padding:16px 18px 22px;max-width:760px;wi
 .slot[aria-pressed=true] b{transform:translateY(90vh) rotate(38deg);opacity:0;pointer-events:none}.slot[aria-pressed=true]::after{opacity:0}
 .slot:focus-visible{outline:4px solid var(--go);outline-offset:4px}
 .one .slot{border:0}.one .slot b{outline:7px solid var(--go)}.one .slot i{font-size:46px}.one .slot i.l5{font-size:36px}.one .slot small{font-size:19px}.one .slot b.long-shop small{font-size:15px}.one .stamp{font-size:14px;padding:3px 6px;left:8px;bottom:8px}
-#why{max-width:480px;margin:24px auto 0;text-align:center}#why p{margin:0 0 10px}#why .big{font-size:28px;line-height:1.2}
+#why{max-width:540px;margin:24px auto 0;text-align:center}#why p{margin:0 0 10px}#why .big{font-size:28px;line-height:1.2}
 #why .ai-badge{display:inline-block;margin:0 0 12px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--foot) 70%,transparent);color:var(--go);font:400 16px/1.2 "Do Hyeon",sans-serif;letter-spacing:.02em}
 #why .ai-badge.unanimous{background:var(--go);color:var(--ink)}
 #why .compat{margin:0 0 12px;padding:8px 14px;border-radius:8px;background:color-mix(in srgb,var(--paper) 16%,transparent);color:var(--on);font-size:15px;font-weight:700}
 #why .duel-card{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--foot) 78%,transparent);text-align:left}
 #why .duel-best{margin:0 0 4px;color:var(--go);font:400 18px/1.25 "Do Hyeon",sans-serif}
 #why .duel-worst{margin:0;color:var(--on);font-size:14px;opacity:.9}
-#why .ox-grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px}
-#why .ox{font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px}
-#why .ox.yes{background:var(--paper);color:var(--ink)}
-#why .ox.no{background:color-mix(in srgb,var(--foot) 45%,transparent);color:color-mix(in srgb,var(--on) 55%,transparent);text-decoration:line-through}
+#why .jury-bench{margin:2px 0 16px}
+#why .jury-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;align-items:end;padding:0 4px}
+@media(min-width:520px){#why .jury-row{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
+#why .juror{display:flex;flex-direction:column;align-items:center;gap:2px}
+#why .juror svg{width:68px;height:70px;display:block;filter:drop-shadow(0 3px 0 #7a1b13)}
+#why .juror.yes svg{animation:jury-hop .45s cubic-bezier(.2,1.4,.4,1) var(--d,0ms) both}
+#why .juror.no{opacity:.52;transform:translateY(4px) scale(.92)}
+#why .juror.no svg{filter:none}
+#why .j-name{font:400 12px/1.1 "Do Hyeon",sans-serif;color:var(--on);white-space:nowrap}
+#why .juror.no .j-name{text-decoration:line-through;opacity:.8}
+#why .jury-desk{height:10px;margin-top:4px;border-radius:6px;background:linear-gradient(#6b2e1e,#42180e);box-shadow:0 3px 0 #26110d}
+@keyframes jury-hop{0%{opacity:0;transform:translateY(14px) scale(.85)}70%{opacity:1;transform:translateY(-4px) scale(1.04)}100%{opacity:1;transform:translateY(0) scale(1)}}
 #why .quote{margin:0 0 16px;padding:12px 16px;border-radius:10px;background:color-mix(in srgb,var(--foot) 58%,transparent);color:var(--on);font-size:15px;line-height:1.5;text-align:left}
 #why .quote cite{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--go);text-align:right}
 #why .links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px}
