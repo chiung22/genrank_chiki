@@ -1,0 +1,506 @@
+[
+ {
+  "slug": "busan",
+  "place": "부산",
+  "id": "busan-20261220",
+  "week": "2026-12-20",
+  "area": "부산광역시",
+  "count": 216,
+  "size": 12
+ },
+ {
+  "slug": "daegu",
+  "place": "대구",
+  "id": "daegu-20261220",
+  "week": "2026-12-20",
+  "area": "대구광역시",
+  "count": 227,
+  "size": 12
+ },
+ {
+  "slug": "daejeon",
+  "place": "대전",
+  "id": "daejeon-20261220",
+  "week": "2026-12-20",
+  "area": "대전광역시",
+  "count": 217,
+  "size": 12
+ },
+ {
+  "slug": "gwangju",
+  "place": "광주",
+  "id": "gwangju-20261220",
+  "week": "2026-12-20",
+  "area": "광주광역시",
+  "count": 172,
+  "size": 12
+ },
+ {
+  "slug": "incheon",
+  "place": "인천",
+  "id": "incheon-20261220",
+  "week": "2026-12-20",
+  "area": "인천광역시",
+  "count": 199,
+  "size": 12
+ },
+ {
+  "slug": "jeju",
+  "place": "제주",
+  "id": "jeju-20261220",
+  "week": "2026-12-20",
+  "area": "제주특별자치도",
+  "count": 206,
+  "size": 9
+ },
+ {
+  "slug": "sejong",
+  "place": "세종",
+  "id": "sejong-20261220",
+  "week": "2026-12-20",
+  "area": "세종특별자치시",
+  "count": 158,
+  "size": 12
+ },
+ {
+  "slug": "ulsan",
+  "place": "울산",
+  "id": "ulsan-20261220",
+  "week": "2026-12-20",
+  "area": "울산광역시",
+  "count": 180,
+  "size": 12
+ },
+ {
+  "slug": "asan",
+  "place": "아산",
+  "id": "asan-20261220",
+  "week": "2026-12-20",
+  "area": "충청남도",
+  "count": 84,
+  "size": 9
+ },
+ {
+  "slug": "busan-haeundae",
+  "place": "해운대",
+  "id": "busan-haeundae-20261220",
+  "week": "2026-12-20",
+  "area": "부산광역시",
+  "count": 136,
+  "size": 12
+ },
+ {
+  "slug": "busan-seomyeon",
+  "place": "서면",
+  "id": "busan-seomyeon-20261220",
+  "week": "2026-12-20",
+  "area": "부산광역시",
+  "count": 174,
+  "size": 12
+ },
+ {
+  "slug": "changwon",
+  "place": "창원",
+  "id": "changwon-20261220",
+  "week": "2026-12-20",
+  "area": "경상남도",
+  "count": 210,
+  "size": 12
+ },
+ {
+  "slug": "cheonan",
+  "place": "천안",
+  "id": "cheonan-20261220",
+  "week": "2026-12-20",
+  "area": "충청남도",
+  "count": 173,
+  "size": 12
+ },
+ {
+  "slug": "cheongju",
+  "place": "청주",
+  "id": "cheongju-20261220",
+  "week": "2026-12-20",
+  "area": "충청북도",
+  "count": 199,
+  "size": 12
+ },
+ {
+  "slug": "chuncheon",
+  "place": "춘천",
+  "id": "chuncheon-20261220",
+  "week": "2026-12-20",
+  "area": "강원특별자치도",
+  "count": 147,
+  "size": 12
+ },
+ {
+  "slug": "gangneung",
+  "place": "강릉",
+  "id": "gangneung-20261220",
+  "week": "2026-12-20",
+  "area": "강원특별자치도",
+  "count": 170,
+  "size": 12
+ },
+ {
+  "slug": "gg-ansan",
+  "place": "안산",
+  "id": "gg-ansan-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 150,
+  "size": 12
+ },
+ {
+  "slug": "gg-bucheon",
+  "place": "부천",
+  "id": "gg-bucheon-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 154,
+  "size": 12
+ },
+ {
+  "slug": "gg-bundang",
+  "place": "분당",
+  "id": "gg-bundang-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 181,
+  "size": 12
+ },
+ {
+  "slug": "gg-dongtan",
+  "place": "동탄",
+  "id": "gg-dongtan-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 161,
+  "size": 12
+ },
+ {
+  "slug": "gg-gimpo",
+  "place": "김포",
+  "id": "gg-gimpo-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 128,
+  "size": 12
+ },
+ {
+  "slug": "gg-guri",
+  "place": "구리",
+  "id": "gg-guri-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 65,
+  "size": 12
+ },
+ {
+  "slug": "gg-gwangmyeong",
+  "place": "광명",
+  "id": "gg-gwangmyeong-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 86,
+  "size": 9
+ },
+ {
+  "slug": "gg-hanam",
+  "place": "하남",
+  "id": "gg-hanam-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 80,
+  "size": 12
+ },
+ {
+  "slug": "gg-ilsan",
+  "place": "일산",
+  "id": "gg-ilsan-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 148,
+  "size": 12
+ },
+ {
+  "slug": "gg-paju",
+  "place": "파주",
+  "id": "gg-paju-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 125,
+  "size": 12
+ },
+ {
+  "slug": "gg-pyeongtaek",
+  "place": "평택",
+  "id": "gg-pyeongtaek-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 162,
+  "size": 12
+ },
+ {
+  "slug": "gg-suwon",
+  "place": "수원",
+  "id": "gg-suwon-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 184,
+  "size": 12
+ },
+ {
+  "slug": "gg-uijeongbu",
+  "place": "의정부",
+  "id": "gg-uijeongbu-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 129,
+  "size": 12
+ },
+ {
+  "slug": "gg-yongin",
+  "place": "용인",
+  "id": "gg-yongin-20261220",
+  "week": "2026-12-20",
+  "area": "경기도",
+  "count": 132,
+  "size": 12
+ },
+ {
+  "slug": "gimhae",
+  "place": "김해",
+  "id": "gimhae-20261220",
+  "week": "2026-12-20",
+  "area": "경상남도",
+  "count": 168,
+  "size": 12
+ },
+ {
+  "slug": "gumi",
+  "place": "구미",
+  "id": "gumi-20261220",
+  "week": "2026-12-20",
+  "area": "경상북도",
+  "count": 141,
+  "size": 12
+ },
+ {
+  "slug": "gwangju-sangmu",
+  "place": "상무지구",
+  "id": "gwangju-sangmu-20261220",
+  "week": "2026-12-20",
+  "area": "광주광역시",
+  "count": 95,
+  "size": 12
+ },
+ {
+  "slug": "iksan",
+  "place": "익산",
+  "id": "iksan-20261220",
+  "week": "2026-12-20",
+  "area": "전북특별자치도",
+  "count": 99,
+  "size": 12
+ },
+ {
+  "slug": "incheon-bupyeong",
+  "place": "부평",
+  "id": "incheon-bupyeong-20261220",
+  "week": "2026-12-20",
+  "area": "인천광역시",
+  "count": 129,
+  "size": 12
+ },
+ {
+  "slug": "incheon-songdo",
+  "place": "송도",
+  "id": "incheon-songdo-20261220",
+  "week": "2026-12-20",
+  "area": "인천광역시",
+  "count": 164,
+  "size": 12
+ },
+ {
+  "slug": "jeonju",
+  "place": "전주",
+  "id": "jeonju-20261220",
+  "week": "2026-12-20",
+  "area": "전북특별자치도",
+  "count": 159,
+  "size": 12
+ },
+ {
+  "slug": "jinju",
+  "place": "진주",
+  "id": "jinju-20261220",
+  "week": "2026-12-20",
+  "area": "경상남도",
+  "count": 162,
+  "size": 12
+ },
+ {
+  "slug": "mokpo",
+  "place": "목포",
+  "id": "mokpo-20261220",
+  "week": "2026-12-20",
+  "area": "전라남도",
+  "count": 101,
+  "size": 12
+ },
+ {
+  "slug": "pohang",
+  "place": "포항",
+  "id": "pohang-20261220",
+  "week": "2026-12-20",
+  "area": "경상북도",
+  "count": 169,
+  "size": 12
+ },
+ {
+  "slug": "seoul-dongjak",
+  "place": "사당",
+  "id": "seoul-dongjak-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 98,
+  "size": 9
+ },
+ {
+  "slug": "seoul-gangbuk",
+  "place": "수유",
+  "id": "seoul-gangbuk-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 31,
+  "size": 9
+ },
+ {
+  "slug": "seoul-gangnam",
+  "place": "강남",
+  "id": "seoul-gangnam-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 200,
+  "size": 12
+ },
+ {
+  "slug": "seoul-gwangjin",
+  "place": "건대",
+  "id": "seoul-gwangjin-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 151,
+  "size": 12
+ },
+ {
+  "slug": "seoul-jongno",
+  "place": "종로",
+  "id": "seoul-jongno-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 159,
+  "size": 12
+ },
+ {
+  "slug": "seoul-jung",
+  "place": "을지로",
+  "id": "seoul-jung-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 159,
+  "size": 12
+ },
+ {
+  "slug": "seoul-mapo",
+  "place": "마포",
+  "id": "seoul-mapo-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 74,
+  "size": 9
+ },
+ {
+  "slug": "seoul-nowon",
+  "place": "노원",
+  "id": "seoul-nowon-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 71,
+  "size": 12
+ },
+ {
+  "slug": "seoul-seodaemun",
+  "place": "신촌",
+  "id": "seoul-seodaemun-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 93,
+  "size": 12
+ },
+ {
+  "slug": "seoul-seongdong",
+  "place": "성수",
+  "id": "seoul-seongdong-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 155,
+  "size": 12
+ },
+ {
+  "slug": "seoul-yeongdeungpo",
+  "place": "영등포",
+  "id": "seoul-yeongdeungpo-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 101,
+  "size": 12
+ },
+ {
+  "slug": "seoul-yongsan",
+  "place": "용산",
+  "id": "seoul-yongsan-20261220",
+  "week": "2026-12-20",
+  "area": "서울특별시",
+  "count": 193,
+  "size": 12
+ },
+ {
+  "slug": "suncheon",
+  "place": "순천",
+  "id": "suncheon-20261220",
+  "week": "2026-12-20",
+  "area": "전라남도",
+  "count": 137,
+  "size": 12
+ },
+ {
+  "slug": "wonju",
+  "place": "원주",
+  "id": "wonju-20261220",
+  "week": "2026-12-20",
+  "area": "강원특별자치도",
+  "count": 170,
+  "size": 12
+ },
+ {
+  "slug": "yangsan",
+  "place": "양산",
+  "id": "yangsan-20261220",
+  "week": "2026-12-20",
+  "area": "경상남도",
+  "count": 134,
+  "size": 12
+ },
+ {
+  "slug": "yeosu",
+  "place": "여수",
+  "id": "yeosu-20261220",
+  "week": "2026-12-20",
+  "area": "전라남도",
+  "count": 143,
+  "size": 12
+ }
+]

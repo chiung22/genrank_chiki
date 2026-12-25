@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { start, add, left, choose, pack, unpack } from './engine.js';
+test('아무도 안 뗀 것만 남는다', () => { const s = add(add(start(4), [0]), [0, 2]); assert.deepEqual(left(s), { items: [1, 3], agreed: true }); });
+test('다 떼였으면 가장 적게 떼인 것이 남는다', () => { const s = add(add(start(3), [0, 1]), [0, 2]); assert.deepEqual(left(s), { items: [1, 2], agreed: false }); });
+test('세 명 이상도 된다', () => { let s = start(5); for (const o of [[0], [1], [2], [3]]) s = add(s, o); assert.deepEqual(left(s).items, [4]); assert.equal(s.people, 4); });
+test('뽑기는 남은 것 안에서만 나온다', () => { const s = add(add(start(6), [0, 1]), [5]); for (const r of [0, .3, .6, .999]) assert.ok(left(s).items.includes(choose(s, () => r).pick)); });
+test('링크로 보냈다가 그대로 되돌아온다', () => { for (const s of [add(start(12), [1, 9]), choose(add(add(start(12), [1]), [2]), () => .5)]) assert.deepEqual(unpack('#' + pack('sample', s)), { wall: 'sample', state: s }); });
+test('망가진 링크는 받지 않는다', () => { for (const t of ['', '#', '#home', '#sample.1.0200.', '#sample.0.0000.', '#../x.1.0000.', '#sample.1.0100.1', '#sample.1.0000.9', '#sample.1.00<0.']) assert.equal(unpack(t), null, t); });

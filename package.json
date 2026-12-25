@@ -1,0 +1,15 @@
+{
+  "name": "only-peel-what-you-hate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node fetch.mjs && node walls.mjs",
+    "build": "node build.mjs",
+    "test": "node --test engine.test.mjs dish.test.mjs find.test.mjs site.test.mjs"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "subset-font": "^2.4.0"
+  }
+}

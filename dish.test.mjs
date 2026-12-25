@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { about, dish, isShop, stem } from './dish.mjs';
+const said = o => new Map(Object.entries(o).map(([k, v]) => [k, [[v]]]));
+test('두 AI가 같은 음식을 말해야 붙인다', () => { assert.equal(dish('세디치', said({ a: '뇨끼와 파스타', b: '파스타가 유명' })).dish, '파스타'); assert.equal(dish('세디치', said({ a: '파스타', b: '분위기가 좋다' })), null); });
+test('이름에 음식이 있으면 그것을 쓴다', () => assert.equal(dish('금수복국 해운대본점', said({ a: '유명하다' })).dish, '복국'));
+test('해운대구 우동은 음식이 아니다', () => assert.equal(dish('정희', said({ a: '해운대구 우동 532-14 한식집', b: '해운대구 우동 532-14 한식' })).dish, '한식'));
+test('지점 이름이 달라도 같은 가게로 본다', () => assert.equal(stem('능동미나리 성수점', '성수'), stem('능동미나리 성수지점', '성수')));
+test('다른 가게 설명은 가져오지 않는다', () => { const t = '- **금금**: 정갈한 한식\n- **능동미나리 성수지점**: 육회비빔밥'; assert.deepEqual(about(t, '금금 (성수점)', ['금금 (성수점)', '능동미나리 성수점'], '성수'), ['- **금금**: 정갈한 한식']); });
+test('시장이나 사이트는 가게가 아니다', () => { for (const n of ['서문시장', '캐치테이블', '수성못', '동성로']) assert.ok(!isShop(n), n); assert.ok(isShop('왕거미식당')); });
+const dir = new URL('data/', import.meta.url), index = JSON.parse(fs.readFileSync(new URL('index.json', dir)));
+test('모든 벽: 9곳 이상, AI 두 곳 이상, 같은 가게 없음, 인용은 90자 이하', () => { for (const r of index) { const w = JSON.parse(fs.readFileSync(new URL(r.id + '.json', dir))); assert.ok(w.items.length >= 9, r.place); assert.equal(new Set(w.items.map(x => stem(x.full, w.place))).size, w.items.length, r.place); for (const x of w.items) { assert.ok(x.ai > 1 && x.ai < 7, x.full); assert.ok(x.dish && x.shop && x.q && x.ask); if (x.say) assert.ok(x.say.text.length <= 90 && x.say.ai); } } });

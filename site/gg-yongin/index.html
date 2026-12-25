@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>용인 뭐 먹지? 싫은 것만 떼기</title>
+<meta name="description" content="용인에서 AI가 추천한 가게 12곳이 벽에 붙어 있습니다. 각자 싫은 것만 떼면 다 괜찮은 집이 남습니다. 훠궈, 짬뽕, 막국수, 파스타, 생선구이 등.">
+<link rel="canonical" href="https://tte-jwo.vercel.app/gg-yongin/">
+<meta property="og:url" content="https://tte-jwo.vercel.app/gg-yongin/">
+<meta property="og:image" content="https://tte-jwo.vercel.app/og/gg-yongin.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="빨간 벽에 음식 이름이 적힌 종이가 붙어 있고 한 장이 떨어진다">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="싫은 것만 떼기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="용인 뭐 먹지? 싫은 것만 떼기">
+<meta property="og:description" content="싫은 것만 떼 줘. 남는 데로 가자.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"싫은 것만 떼기","url":"https://tte-jwo.vercel.app/gg-yongin/","description":"용인에서 AI가 추천한 가게 12곳이 벽에 붙어 있습니다. 각자 싫은 것만 떼면 다 괜찮은 집이 남습니다. 훠궈, 짬뽕, 막국수, 파스타, 생선구이 등.","inLanguage":"ko","applicationCategory":"LifestyleApplication","operatingSystem":"모든 브라우저","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"KRW"},"isBasedOn":{"@type":"Dataset","name":"GenRank.com","url":"https://www.genrank.com/ko-kr"},"areaServed":"용인"}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c9372c'/%3E%3Cpath d='M9 6h14v20H9z' fill='%23fffdf6'/%3E%3Cpath d='M12 3h8v6h-8z' fill='%23ffd23e'/%3E%3C/svg%3E">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <header><div class="top"><h1 id="t" tabindex="-1">싫은 것만 떼세요</h1><button class="place" id="place" aria-haspopup="dialog" aria-label="동네 바꾸기, 지금 용인">용인<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 5 5"/></svg></button></div><p id="s">먹고 싶은 건 안 골라도 돼요.</p></header>
+  <main><div id="wall" role="group" aria-label="용인 가게"><button class="slot" data-i="0" data-n="훠궈" style="--r:-2deg" aria-pressed="false" aria-label="훠궈, 미가훠궈양고기 떼기"><b aria-hidden="true"><i>훠궈</i><small>미가훠궈양고기</small></b></button><button class="slot" data-i="1" data-n="짬뽕" style="--r:1.5deg" aria-pressed="false" aria-label="짬뽕, 홍춘 떼기"><b aria-hidden="true"><i>짬뽕</i><small>홍춘</small></b></button><button class="slot" data-i="2" data-n="막국수" style="--r:-1deg" aria-pressed="false" aria-label="막국수, 고기리막국수 떼기"><b aria-hidden="true"><i>막국수</i><small>고기리막국수</small></b></button><button class="slot" data-i="3" data-n="파스타" style="--r:2deg" aria-pressed="false" aria-label="파스타, 이태리부엌 떼기"><b aria-hidden="true"><i>파스타</i><small>이태리부엌</small></b></button><button class="slot" data-i="4" data-n="생선구이" style="--r:1deg" aria-pressed="false" aria-label="생선구이, 산으로간고등어 떼기"><b aria-hidden="true"><i class="l4">생선구이</i><small>산으로간고등어</small></b></button><button class="slot" data-i="5" data-n="장어" style="--r:-2deg" aria-pressed="false" aria-label="장어, 만수정 떼기"><b aria-hidden="true"><i>장어</i><small>만수정</small></b></button><button class="slot" data-i="6" data-n="떡갈비" style="--r:2deg" aria-pressed="false" aria-label="떡갈비, 정담원 떼기"><b aria-hidden="true"><i>떡갈비</i><small>정담원</small></b></button><button class="slot" data-i="7" data-n="탕수육" style="--r:-1.5deg" aria-pressed="false" aria-label="탕수육, 차이니즈퀴진유 떼기"><b aria-hidden="true"><i>탕수육</i><small>차이니즈퀴진유</small></b></button><button class="slot" data-i="8" data-n="순대국" style="--r:-1deg" aria-pressed="false" aria-label="순대국, 탑골순대국 떼기"><b aria-hidden="true"><i>순대국</i><small>탑골순대국</small></b></button><button class="slot" data-i="9" data-n="파스타" style="--r:2deg" aria-pressed="false" aria-label="파스타, 동백식탁 떼기"><b aria-hidden="true"><i>파스타</i><small>동백식탁</small></b></button><button class="slot" data-i="10" data-n="짬뽕" style="--r:-2deg" aria-pressed="false" aria-label="짬뽕, 갑짬뽕 떼기"><b aria-hidden="true"><i>짬뽕</i><small>갑짬뽕</small></b></button><button class="slot" data-i="11" data-n="중국요리" style="--r:1deg" aria-pressed="false" aria-label="중국요리, 메이란 떼기"><b aria-hidden="true"><i class="l4">중국요리</i><small>메이란</small></b></button></div>
+  <div id="pass" hidden><svg viewBox="0 0 230 190" aria-hidden="true"><rect x="78" y="8" width="74" height="142" rx="12" fill="#26110d"/><rect x="85" y="20" width="60" height="112" fill="#fffdf6"/><path d="M95 76h34m-13-14 15 14-15 14" fill="none" stroke="#c9372c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 118q38-14 70-4l16 6q9 6 2 14-6 6-16 3l-14-3 28 20q9 9 1 16-7 5-15 0L36 154 0 164z" fill="#ffd9bd"/><path d="M230 78q-34-16-66-6l-18 7q-9 6-3 14 6 6 16 3l16-3-30 18q-9 9-2 16 7 6 16 0l36-20 35 8z" fill="#f0b48d"/></svg></div>
+  <div id="why" hidden></div></main>
+  <footer><div><p id="n" aria-live="polite">싫은 게 없으면 그냥 넘겨요.</p><span class="btns"><button class="go sub" id="b3" hidden></button><button class="go sub" id="b2" hidden></button><button class="go" id="b1">다 뗐어요</button></span></div></footer>
+</div>
+<p class="from">가게 자료 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 2026년 12월 20일 주. <a href="/gg-yongin/from/">어떻게 골랐나요</a></p>
+<dialog id="find" data-slug="gg-yongin" aria-label="동네 찾기">
+  <form id="ask"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="동네 이름 (예: 홍대, 잠실)" aria-label="동네 이름"><button type="button" id="shut">닫기</button></form>
+  <div class="row"><button type="button" id="near"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 1v4m0 10v4M1 10h4m10 0h4"/></svg>내 주변</button><p id="msg" aria-live="polite"></p></div>
+  <ul id="hits" hidden></ul><div id="map"></div>
+</dialog>
+<script type="application/json" id="data">{"id":"gg-yongin-20261220","slug":"gg-yongin","place":"용인","week":"2026-12-20","items":[{"dish":"훠궈","shop":"미가훠궈양고기","full":"미가훠궈양고기"},{"dish":"짬뽕","shop":"홍춘","full":"홍춘"},{"dish":"막국수","shop":"고기리막국수","full":"고기리막국수"},{"dish":"파스타","shop":"이태리부엌","full":"이태리부엌"},{"dish":"생선구이","shop":"산으로간고등어","full":"산으로간고등어"},{"dish":"장어","shop":"만수정","full":"만수정"},{"dish":"떡갈비","shop":"정담원","full":"정담원"},{"dish":"탕수육","shop":"차이니즈퀴진유","full":"차이니즈퀴진유"},{"dish":"순대국","shop":"탑골순대국","full":"탑골순대국"},{"dish":"파스타","shop":"동백식탁","full":"동백식탁"},{"dish":"짬뽕","shop":"갑짬뽕","full":"갑짬뽕"},{"dish":"중국요리","shop":"메이란","full":"메이란"}]}</script>
+<script type="module" src="/app.js"></script>
+<script type="module" src="/map.js"></script>
+</body>
+</html>
