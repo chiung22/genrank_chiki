@@ -16,11 +16,14 @@ function tidy() {
   for (const p of pins) { const e = p.getElement(); if (!e) continue; const a = e.firstChild.getBoundingClientRect(), hit = kept.some(b => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 3 && b.top < a.bottom + 3); if (hit) e.classList.add('dot'); else kept.push(a); }
 }
 async function draw() {
-  const now = data.walls.find(w => w.slug === box.dataset.slug);
+  const now = data.walls.find(w => w.slug === box.dataset.slug), mapEl = $('map');
   if (map) { map.invalidateSize(); map.setView(now.at, 11); return; }
+  mapEl.classList.add('loading');
   await script('/leaflet/leaflet.js'); const L = window.L;
   map = L.map('map', { zoomControl: false, minZoom: 6, maxZoom: 16, maxBounds: [[32, 123], [40, 133]] }).setView(now.at, 11); L.control.zoom({ position: 'bottomright', zoomInTitle: '크게', zoomOutTitle: '작게' }).addTo(map); map.attributionControl.setPrefix(false);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  const done = () => mapEl.classList.remove('loading');
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  tiles.once('load', done); setTimeout(done, 3500);
   pins = [now, ...data.walls.filter(w => w !== now)].map(w => { const e = document.createElement('span'); e.textContent = w.place; const p = L.marker(w.at, { icon: L.divIcon({ className: 'pin' + (w === now ? ' now' : ''), html: e, iconSize: [0, 0] }), title: w.place, alt: w.place, riseOnHover: true }).addTo(map); p.on('click', () => p.getElement().classList.contains('dot') && map.getZoom() < 12 ? map.setView(w.at, map.getZoom() + 2) : go(w.slug)); return p; });
   map.on('zoomend', tidy); tidy();
 }

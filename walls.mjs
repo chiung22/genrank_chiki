@@ -39,7 +39,9 @@ if (process.argv[1]?.endsWith('walls.mjs')) {
     const text = Object.fromEntries(raw.results.map(q => [q.question.slug, q.question.text])), names = Object.fromEntries(raw.results.flatMap(q => q.models.map(m => [m.model_id, m.name])));
     if (look.length) { console.log(`\n== ${place} ${week} 가게 ${S.length}, 벽 ${W.length}`); for (const s of W) { const q = s.say; console.log(` ${s.dish} | ${short(s.name, place)} (${s.name}) | AI ${s.ais} | ${s.votes}/${s.said.size} | ${q ? names[q.ai] + ': ' + q.t : '인용 없음'}`); } continue; }
     seen[r.slug] = week; if (W.length < 9) { console.log(keep(r) ? '지난 벽 유지' : '빠짐', place, W.length); continue; }
-    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map(s => { const q = s.say, at = s.qs.find(x => /-(korean|japanese|chinese|western)--/.test(x)) ?? s.qs[0]; return { dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } }; });
+    const prevMeta = old.find(o => o.slug === r.slug && o.week < week), prevWall = prevMeta && read(prevMeta.id + '.json', null);
+    const prevSet = prevWall ? new Set(prevWall.items.map(x => stem(x.full, place))) : null;
+    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map(s => { const q = s.say, at = s.qs.find(x => /-(korean|japanese|chinese|western)--/.test(x)) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; return { dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
     fs.writeFileSync(new URL(id + '.json', OUT), JSON.stringify({ id, slug: r.slug, place, week, items }));
     index.push({ slug: r.slug, place, id, week, area: (r.level === 'sido' ? r : by[r.parent_id])?.name_ko ?? r.name_ko, count: S.length, size: W.length });
   }

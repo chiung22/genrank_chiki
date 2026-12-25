@@ -17,6 +17,13 @@ export function choose(state, random = Math.random) {
   return { ...state, pick: items[Math.floor(random() * items.length)] };
 }
 
+export function chooseByAi(state, wallItems, random = Math.random) {
+  const { items } = left(state);
+  const maxAi = Math.max(...items.map(i => wallItems?.[i]?.ai ?? 0));
+  const top = items.filter(i => (wallItems?.[i]?.ai ?? 0) === maxAi);
+  return { ...state, pick: top[Math.floor(random() * top.length)] };
+}
+
 // 링크: #벽이름.사람수.떼인수들.뽑힌번호   예) #sample.1.010000000100.
 export const pack = (wall, s) => `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}`;
 
