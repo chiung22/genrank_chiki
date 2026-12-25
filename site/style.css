@@ -45,12 +45,13 @@ main{display:grid;align-content:center;padding:16px 18px 22px;max-width:760px;wi
 #why .juror{display:flex;flex-direction:column;align-items:center;gap:2px}
 #why .juror svg{width:68px;height:70px;display:block;filter:drop-shadow(0 3px 0 #7a1b13)}
 #why .juror.yes svg{animation:jury-hop .45s cubic-bezier(.2,1.4,.4,1) var(--d,0ms) both}
-#why .juror.no{opacity:.52;transform:translateY(4px) scale(.92)}
-#why .juror.no svg{filter:none}
+#why .juror.no .head-tilt{transform-origin:50px 52px;animation:jury-tilt 2.4s ease-in-out var(--d,0ms) infinite}
+#why .juror.no .qmark{transform-origin:84px 14px;animation:jury-q 2.4s ease-in-out var(--d,0ms) infinite}
 #why .j-name{font:400 12px/1.1 "Do Hyeon",sans-serif;color:var(--on);white-space:nowrap}
-#why .juror.no .j-name{text-decoration:line-through;opacity:.8}
 #why .jury-desk{height:10px;margin-top:4px;border-radius:6px;background:linear-gradient(#6b2e1e,#42180e);box-shadow:0 3px 0 #26110d}
 @keyframes jury-hop{0%{opacity:0;transform:translateY(14px) scale(.85)}70%{opacity:1;transform:translateY(-4px) scale(1.04)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes jury-tilt{0%,100%{transform:rotate(0deg)}30%{transform:rotate(10deg)}70%{transform:rotate(-8deg)}}
+@keyframes jury-q{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.12)}}
 #why .quote{margin:0 0 16px;padding:12px 16px;border-radius:10px;background:color-mix(in srgb,var(--foot) 58%,transparent);color:var(--on);font-size:15px;line-height:1.5;text-align:left}
 #why .quote cite{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--go);text-align:right}
 #why .links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px}

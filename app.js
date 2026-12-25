@@ -60,22 +60,31 @@ const JURY_META = {
 };
 function jurorSvg(m, yes) {
   const c = JURY_META[m.key] ?? { short: m.name, body: '#888', ring: '#555' };
-  const body = yes ? c.body : '#7a6560', ring = yes ? c.ring : '#584743';
+  const body = c.body, ring = c.ring;
   const fs = c.short.length > 4 ? 10.5 : (c.short.length > 3 ? 12 : 14);
-  const armL = yes
-    ? `<path d="M26 62 C12 58 7 40 13 24 C17 16 25 18 25 27 C25 36 27 46 34 50 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>`
-    : `<path d="M27 58 C16 61 13 73 18 79 C22 83 28 79 29 70 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>`;
-  const armR = `<path d="M73 58 C84 61 87 73 82 79 C78 83 72 79 71 70 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>`;
-  const sign = yes
-    ? `<g class="sign"><circle cx="15" cy="14" r="11" fill="#ffd23e" stroke="#26110d" stroke-width="2.4"/><path d="M10.5 14.2 L13.8 17.5 L20 10.8" fill="none" stroke="#26110d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>`
-    : '';
+  if (yes) {
+    return `<svg viewBox="0 0 100 104" aria-hidden="true">
+      <path d="M26 62 C12 58 7 40 13 24 C17 16 25 18 25 27 C25 36 27 46 34 50 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M73 58 C84 61 87 73 82 79 C78 83 72 79 71 70 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M31 53 C31 46 69 46 69 53 L71 78 C71 84 65 86 60 86 L57 96 C55 100 49 100 49 95 L49 85 L51 85 L51 95 C51 100 45 100 43 96 L40 86 C35 86 29 84 29 78 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
+      <ellipse cx="50" cy="36" rx="28" ry="23" fill="${body}" stroke="#26110d" stroke-width="2.8"/>
+      <ellipse cx="50" cy="36" rx="21" ry="15.5" fill="#fffdf6" stroke="${ring}" stroke-width="2.2"/>
+      <text x="50" y="38.5" text-anchor="middle" dominant-baseline="middle" fill="#26110d" font-family="'Do Hyeon',sans-serif" font-size="${fs}">${c.short}</text>
+      <g class="sign"><circle cx="15" cy="14" r="11" fill="#ffd23e" stroke="#26110d" stroke-width="2.4"/><path d="M10.5 14.2 L13.8 17.5 L20 10.8" fill="none" stroke="#26110d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>`;
+  }
   return `<svg viewBox="0 0 100 104" aria-hidden="true">
-    ${armL}${armR}
-    <path d="M31 53 C31 46 69 46 69 53 L71 78 C71 84 65 86 60 86 L57 96 C55 100 49 100 49 95 L49 85 L51 85 L51 95 C51 100 45 100 43 96 L40 86 C35 86 29 84 29 78 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
-    <ellipse cx="50" cy="36" rx="28" ry="23" fill="${body}" stroke="#26110d" stroke-width="2.8"/>
-    <ellipse cx="50" cy="36" rx="21" ry="15.5" fill="#fffdf6" stroke="${ring}" stroke-width="2.2"/>
-    <text x="50" y="38.5" text-anchor="middle" dominant-baseline="middle" fill="#26110d" font-family="'Do Hyeon',sans-serif" font-size="${fs}">${c.short}</text>
-    ${sign}
+    <path d="M31 55 C31 48 69 48 69 55 L71 78 C71 84 65 86 60 86 L57 96 C55 100 49 100 49 95 L49 85 L51 85 L51 95 C51 100 45 100 43 96 L40 86 C35 86 29 84 29 78 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M30 61 L64 76" stroke="#26110d" stroke-width="11" stroke-linecap="round"/>
+    <path d="M30 61 L64 76" stroke="${body}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M70 61 L36 76" stroke="#26110d" stroke-width="11" stroke-linecap="round"/>
+    <path d="M70 61 L36 76" stroke="${body}" stroke-width="6" stroke-linecap="round"/>
+    <g class="head-tilt">
+      <ellipse cx="50" cy="36" rx="28" ry="23" fill="${body}" stroke="#26110d" stroke-width="2.8"/>
+      <ellipse cx="50" cy="36" rx="21" ry="15.5" fill="#fffdf6" stroke="${ring}" stroke-width="2.2"/>
+      <text x="50" y="38.5" text-anchor="middle" dominant-baseline="middle" fill="#26110d" font-family="'Do Hyeon',sans-serif" font-size="${fs}">${c.short}</text>
+    </g>
+    <g class="qmark"><circle cx="84" cy="14" r="10.5" fill="#fffdf6" stroke="#26110d" stroke-width="2.4"/><text x="84" y="16" text-anchor="middle" dominant-baseline="middle" fill="#c9372c" font-family="'Do Hyeon',sans-serif" font-size="15">?</text></g>
   </svg>`;
 }
 function why(x) {
@@ -217,8 +226,8 @@ function draw() {
     $('wall').replaceChildren(...wall.items.map((_, i) => paper(i, off.has(i)))); tell();
     buttons([['다 뗐어요', () => { state = add(state, off); off = new Set(); go(state.people > 1 ? 'end' : 'next'); }]]);
   } else if (step === 'next') {
-    say('상대 차례예요', hasAis() ? '링크를 보내거나, 혼자라면 AI 6명과 바로 대결해 보세요.' : '링크를 보내거나, 폰을 그대로 넘기세요.');
-    buttons(hasAis() ? [['링크 보내기', send], ['폰 넘기기', () => go('turn')], ['AI 6명과 대결', startAiDuel]] : [['링크 보내기', send], ['폰 넘기기', () => go('turn')]]);
+    say('상대 차례예요', hasAis() ? '링크를 보내거나, 혼자라면 AI랑 같이 떼어 보세요.' : '링크를 보내거나, 폰을 그대로 넘기세요.');
+    buttons(hasAis() ? [['링크 보내기', send], ['폰 넘기기', () => go('turn')], ['AI랑 같이 떼기', startAiDuel]] : [['링크 보내기', send], ['폰 넘기기', () => go('turn')]]);
   } else {
     const { items, agreed } = left(state), one = state.pick ?? (items.length === 1 ? items[0] : null), all = state.people === 2 ? '둘 다' : '모두';
     if (one !== null) say(`오늘은 ${wall.items[one].dish}`, aiDuel ? `내 입맛은 ${aiDuel.best.name}와 ${aiDuel.best.pct}% 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
