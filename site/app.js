@@ -349,7 +349,7 @@ function draw() {
     return;
   }
   if (step === 'turn') {
-    say('싫은 것만 떼세요', state.people ? `${state.people}명이 먼저 뗐어요. 뭘 뗐는지는 비밀이에요.` : `AI 6곳이 추천한 ${wall.place} 맛집 ${wall.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.`);
+    say('싫은 것만 떼세요', state.people ? `${state.people}명이 먼저 뗐어요. 뭘 뗐는지는 비밀이에요.` : `AI 6곳에 물어 두 곳 이상이 말한 ${wall.place} 맛집 ${wall.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.`);
     $('wall').replaceChildren(...wall.items.map((_, i) => paper(i, off.has(i)))); tell();
     buttons([['다 뗐어요', () => { recordHate(off); state = add(state, off); off = new Set(); go(state.people > 1 ? 'end' : 'next'); }]]);
   } else if (step === 'next') {

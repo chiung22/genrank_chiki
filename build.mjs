@@ -74,12 +74,12 @@ ${share(p, t, desc, HOME)}${ld({ '@type': 'Report', name: t, url: SITE + p, desc
   <p><a href="/">← 벽보로 돌아가기</a></p>
   <p class="brief-kicker">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · ${day(week)} 주 전국 ${nat.rows.length}개 상권 전수 분석</p>
   <h1>대한민국 56개 상권 6대 AI 입맛 편향 리포트</h1>
-  <p>GenRank.com의 6대 AI(ChatGPT·Claude·Gemini·구글 AI·네이버 탭·네이버 브리핑)가 전국 <strong>${nat.rows.length}개 상권</strong>에서 합의 추천한 식당 <strong>${nat.totalShops}곳</strong>과 2차 카페 <strong>${nat.totalCafes}곳</strong>을 전수 교차 분석했습니다. 전국 평균 네이버·글로벌 AI 일치율은 <strong>${nat.avgPct}%</strong>이며, 6대 AI 만장일치 식당은 전체 ${nat.totalShops}곳 중 <strong>${nat.totalUnanimous}곳(${Math.round((nat.totalUnanimous / nat.totalShops) * 100)}%)</strong>뿐이었습니다.</p>
-  <div class="brief-stats">
-    <div class="stat"><b>${nat.avgPct}%</b><span>전국 ${nat.rows.length}개 상권 네이버·글로벌 AI 평균 일치율</span></div>
-    <div class="stat"><b>${nat.totalUnanimous}곳</b><span>전국 6대 AI 만장일치 식당 (${nat.totalShops}곳 중)</span></div>
-    <div class="stat"><b>${nat.totalCafes}곳</b><span>전국 56개 상권 2차 카페 코스 연동</span></div>
-  </div>
+  <p>GenRank.com의 6대 AI(ChatGPT·Claude·Gemini·구글 AI·네이버 탭·네이버 브리핑)가 전국 <strong>${nat.rows.length}개 상권</strong>에서 두 곳 이상 함께 말한 식당 <strong>${nat.totalShops}곳</strong>과 2차 카페 <strong>${nat.totalCafes}곳</strong>을 전수 교차 분석했습니다.</p>
+  <dl class="facts">
+    <div><dt>전국 평균 네이버·글로벌 AI 일치율</dt><dd>${nat.avgPct}% (${nat.rows.length}개 상권)</dd></div>
+    <div><dt>전국 6대 AI 만장일치 식당</dt><dd>${nat.totalUnanimous}곳 (${nat.totalShops}곳 중 ${Math.round((nat.totalUnanimous / nat.totalShops) * 100)}%)</dd></div>
+    <div><dt>연동된 2차 카페 코스</dt><dd>${nat.totalCafes}곳 (56개 상권)</dd></div>
+  </dl>
   <h2>네이버 AI vs 글로벌 AI 의견이 가장 갈리는 동네 TOP 5</h2>
   <ul class="brief-shops">${nat.topSplit.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>네이버 단독 픽 ${x.an.naverOnly.length}곳${x.an.naverOnly.length ? `(${esc(x.an.naverOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''} · 글로벌 단독 픽 ${x.an.globalOnly.length}곳${x.an.globalOnly.length ? `(${esc(x.an.globalOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''}</p><p class="mini-src"><a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`).join('')}</ul>
   <h2>네이버 AI vs 글로벌 AI 의견이 가장 일치하는 동네 TOP 5</h2>
@@ -116,7 +116,7 @@ ${share(path, title, '싫은 것만 떼 줘. 남는 데로 가자.', w.slug)}${l
 </head>
 <body>
 <div id="app">
-  <header><div class="top"><h1 id="t" tabindex="-1">싫은 것만 떼세요</h1><button class="place" id="place" aria-haspopup="dialog" aria-label="동네 바꾸기, 지금 ${esc(w.place)}">${esc(w.place)}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 5 5"/></svg></button></div><p id="s">AI 6곳이 추천한 ${esc(w.place)} 맛집 ${w.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.</p><div id="filters" class="filters" role="group" aria-label="AI 편애로 한 번에 떼기" hidden></div></header>
+  <header><div class="top"><h1 id="t" tabindex="-1">싫은 것만 떼세요</h1><button class="place" id="place" aria-haspopup="dialog" aria-label="동네 바꾸기, 지금 ${esc(w.place)}">${esc(w.place)}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 5 5"/></svg></button></div><p id="s">AI 6곳에 물어 두 곳 이상이 말한 ${esc(w.place)} 맛집 ${w.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.</p><div id="filters" class="filters" role="group" aria-label="AI 편애로 한 번에 떼기" hidden></div></header>
   <main><div id="wall" role="group" aria-label="${esc(w.place)} 가게">${w.items.map((x, i) => `<button class="slot" data-i="${i}" data-n="${esc(x.dish)}" style="--r:${TILT[i]}deg" aria-pressed="false" aria-label="${esc(`${x.dish}, ${x.shop} 떼기`)}"><b${x.shop.length >= 6 ? ' class="long-shop"' : ''} aria-hidden="true"><i${x.dish.length > 3 ? ` class="${x.dish.length > 4 ? 'l5' : 'l4'}"` : ''}>${esc(x.dish)}</i><small>${esc(x.shop)}</small>${x.isNew ? '<em class="stamp new">NEW</em>' : (x.ai >= 6 ? '<em class="stamp">6/6</em>' : '')}</b></button>`).join('')}</div>
   <div id="pass" hidden><svg viewBox="0 0 230 190" aria-hidden="true"><rect x="78" y="8" width="74" height="142" rx="12" fill="#26110d"/><rect x="85" y="20" width="60" height="112" fill="#fffdf6"/><path d="M95 76h34m-13-14 15 14-15 14" fill="none" stroke="#c9372c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 118q38-14 70-4l16 6q9 6 2 14-6 6-16 3l-14-3 28 20q9 9 1 16-7 5-15 0L36 154 0 164z" fill="#ffd9bd"/><path d="M230 78q-34-16-66-6l-18 7q-9 6-3 14 6 6 16 3l16-3-30 18q-9 9-2 16 7 6 16 0l36-20 35 8z" fill="#f0b48d"/></svg></div>
   <div id="why" hidden></div></main>
@@ -127,11 +127,11 @@ ${share(path, title, '싫은 것만 떼 줘. 남는 데로 가자.', w.slug)}${l
     <p class="brief-kicker">출처: <a href="${gen(qMain)}" target="_blank" rel="noopener">GenRank.com ${esc(w.place)} 맛집 질문</a> · ${day(w.week)} 주 · <a href="/insights/">전국 56개 상권 비교 리포트 보기 →</a></p>
     <h2>${esc(w.place)} 6대 AI 편애 리포트</h2>
     <p class="brief-lead">AI 6곳이 ${esc(w.place)}에서 언급한 식당 <strong>${meta?.count ?? w.items.length}곳</strong> 중 2곳 이상 합의한 <strong>${an.total}곳</strong>을 분석한 결과, 네이버·글로벌 AI 일치율은 <strong>${an.overlapPct}%</strong>로 전국 56개 상권 평균(${nat.avgPct}%) 대비 <strong>${diffAvg >= 0 ? `+${diffAvg}%p` : `${diffAvg}%p`} (전국 ${rank}위)</strong>입니다.${an.unanimous.length ? ` 6곳 만장일치는 <strong>${esc(an.unanimous.map(x => `${x.shop}(${x.dish})`).join(', '))}</strong>입니다.` : ` 최다 합의는 AI ${Math.max(...w.items.map(x => x.ai))}곳이 꼽은 <strong>${esc(w.items[0].shop)}(${esc(w.items[0].dish)})</strong>입니다.`}</p>
-    <div class="brief-stats">
-      <div class="stat"><b>${an.overlapPct}% (전국 ${rank}위)</b><span>네이버·글로벌 AI 일치율 (전국 평균 ${nat.avgPct}%)</span></div>
-      <div class="stat"><b>${an.naverOnly.length}곳</b><span>네이버 AI 단독 픽${an.naverOnly.length ? `: ${esc(an.naverOnly.slice(0, 2).map(x => x.shop).join(', '))}` : ' 없음'}</span></div>
-      <div class="stat"><b>${an.globalOnly.length}곳</b><span>글로벌 AI 단독 픽${an.globalOnly.length ? `: ${esc(an.globalOnly.slice(0, 2).map(x => x.shop).join(', '))}` : ' 없음'}</span></div>
-    </div>
+    <dl class="facts">
+      <div><dt>네이버·글로벌 AI 일치율</dt><dd>${an.overlapPct}% (전국 ${rank}위 · 평균 ${nat.avgPct}%)</dd></div>
+      <div><dt>네이버 AI 단독 픽</dt><dd>${an.naverOnly.length ? `${an.naverOnly.length}곳 (${esc(an.naverOnly.slice(0, 2).map(x => x.shop).join(', '))})` : '없음'}</dd></div>
+      <div><dt>글로벌 AI 단독 픽</dt><dd>${an.globalOnly.length ? `${an.globalOnly.length}곳 (${esc(an.globalOnly.slice(0, 2).map(x => x.shop).join(', '))})` : '없음'}</dd></div>
+    </dl>
     <ul class="brief-models">${an.byModel.map(m => `<li><span>${esc(m.name)}</span><strong>${m.count}/${an.total}곳 추천</strong></li>`).join('')}</ul>
     <h3>${esc(w.place)} 벽보 가게 ${an.total}곳${w.cafes?.length ? ` · 2차 카페 ${w.cafes.length}곳` : ''} 한눈에 보기</h3>
     <ul class="brief-shops">${w.items.map((x, i) => `<li><a href="/${w.slug}/shop-${i + 1}/"><strong>${esc(x.dish)} · ${esc(x.full)}</strong></a> <span>AI 6곳 중 ${x.ai}곳</span>${x.say ? `<p>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></p>` : ''}<p class="mini-src"><a href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com (${esc(x.ask)})</a></p></li>`).join('')}</ul>
