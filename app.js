@@ -75,6 +75,7 @@ function peelIndices(targets, msg) {
       if (btn && off.has(idx)) btn.setAttribute('aria-pressed', 'true');
     }, order * 45);
   });
+  $('wall').querySelector('.dare')?.classList.remove('dare');
   drawFaces(); drawQuip(); $('n').textContent = msg;
   drawFilters();
 }
@@ -88,11 +89,18 @@ function peelByGroup(group, label) {
   peelIndices(targets, `${label} 추천 ${okCount}곳만 남기고 ${targets.length}개 한 번에 뗐어요.`);
 }
 // 아래 막대의 말풍선. 꼬리가 말하는 AI의 얼굴을 가리킨다
-function bubble(key, head, text) {
-  const box = $('quip'), at = AI_MODELS.findIndex(m => m.key === key);
-  box.classList.toggle('no-tail', at < 0); box.style.setProperty('--at', Math.max(at, 0));
+let tailAt = -1;
+function bubble(key, head, text, reply = null) {
+  const box = $('quip'); tailAt = AI_MODELS.findIndex(m => m.key === (reply?.[2] ?? key));
   box.replaceChildren(el('b', head), document.createTextNode(' ' + text)); box.hidden = false;
+  if (reply) { const p = el('span', '', 'reply'); p.append(el('b', reply[0]), document.createTextNode(' ' + reply[1])); box.append(p); }
+  setTail();
 }
+function setTail() {
+  const box = $('quip'), face = $('faces').hidden ? null : $('faces').children[tailAt]; box.classList.toggle('no-tail', !face); if (box.hidden || !face) return;
+  const f = face.getBoundingClientRect(); box.style.setProperty('--x', `${f.left + f.width / 2 - box.getBoundingClientRect().left}px`);
+}
+const speaker = x => AI_MODELS.find(m => m.name === koModel(x?.say?.ai)); // 그 집 추천 문장을 쓴 AI
 // 방금 떨어진 집을 추천했던 AI가 실제 추천 문장을 말한다
 function drawQuip(i = null, peeled = false) {
   const x = (i !== null && peeled && step === 'turn') ? curItems()[i] : null;
@@ -102,11 +110,28 @@ function drawQuip(i = null, peeled = false) {
 function aiNotRecCount(aiKey) {
   return wall.items.filter(x => !(x.ais ?? []).includes(aiKey)).length;
 }
+// 추천이 반쯤 갈리는 AI라야 복수와 같은 편이 섞인다
+function defaultFoe() {
+  const counts = AI_MODELS.map(m => ({ ...m, cnt: aiNotRecCount(m.key) }));
+  return counts.filter(m => m.cnt >= 3).sort((a, b) => Math.abs(a.cnt - 6) - Math.abs(b.cnt - 6))[0] ?? counts.sort((a, b) => b.cnt - a.cnt)[0];
+}
+// 첫 화면: 맞찢기 상대가 될 AI가 자기가 추천한 집을 실제 문장으로 먼저 말한다
+let dared = null;
+function dare() {
+  if (vsBattle || phase !== 'dining' || step !== 'turn' || state.people || !hasAis()) return false;
+  const foe = defaultFoe(), said = wall.items.slice(0, 6).map((x, i) => ({ x, i, m: speaker(x) })).filter(t => t.m && t.x.say.text && aiNotRecCount(t.m.key) >= 3)
+    .sort((a, b) => (b.x.say.text.length <= 45) - (a.x.say.text.length <= 45) || (b.m.key === foe.key) - (a.m.key === foe.key) || a.x.say.text.length - b.x.say.text.length), t = said[0];
+  dared = t?.m.key ?? null; if (!t) return false;
+  bubble(t.m.key, t.m.name, `“${t.x.say.text}”`);
+  $('wall').querySelector(`.slot[data-i="${t.i}"]`)?.classList.add('dare');
+  $('n').textContent = `떼면 ${josa(t.m.name, '이/가')} 울고, 맞찢기면 복수해요.`;
+  return true;
+}
 function startVsBattle(preferredKey = null) {
   if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
   const counts = AI_MODELS.map(m => ({ ...m, cnt: aiNotRecCount(m.key) }));
   let picked = preferredKey ? counts.find(m => m.key === preferredKey && m.cnt > 0) : null;
-  if (!picked) picked = counts.filter(m => m.cnt >= 3).sort((a, b) => Math.abs(a.cnt - 6) - Math.abs(b.cnt - 6))[0] ?? counts.sort((a, b) => b.cnt - a.cnt)[0]; // 추천이 반쯤 갈리는 AI라야 복수와 같은 편이 섞인다
+  if (!picked) picked = counts.find(m => m.key === dared && m.cnt >= 3) ?? defaultFoe();
   if (!picked || picked.cnt === 0) { $('n').textContent = '이 벽은 모든 AI가 추천해 맞찢기를 할 수 없어요.'; return; }
   off = new Set(); aiDuel = null;
   vsBattle = { aiKey: picked.key, aiModel: picked, mine: [], ai: [], max: 3, aiMax: Math.min(3, picked.cnt), busy: false, aiDone: false };
@@ -163,12 +188,12 @@ const JURY_META = {
   gemini: { short: 'Gemini', body: '#5b7cfa', ring: '#3857d6' },
   google: { short: 'Google', body: '#f5b400', ring: '#c78c00' },
   ntab: { short: 'N탭', body: '#03c75a', ring: '#029644' },
-  nbrief: { short: 'N브리핑', body: '#00a878', ring: '#007d59' },
+  nbrief: { short: '브리핑', body: '#00a878', ring: '#007d59' },
 };
 function jurorSvg(m, yes) {
   const c = JURY_META[m.key] ?? { short: m.name, body: '#888', ring: '#555' };
   const body = c.body, ring = c.ring;
-  const fs = c.short.length > 4 ? 10.5 : (c.short.length > 3 ? 12 : 14);
+  const eyes = '<circle cx="42" cy="33" r="3" fill="#26110d"/><circle cx="58" cy="33" r="3" fill="#26110d"/>', line = d => `${eyes}<path d="${d}" fill="none" stroke="#26110d" stroke-width="2.6" stroke-linecap="round"/>`;
   if (yes) {
     return `<svg viewBox="0 0 100 104" aria-hidden="true">
       <path d="M26 62 C12 58 7 40 13 24 C17 16 25 18 25 27 C25 36 27 46 34 50 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
@@ -176,7 +201,7 @@ function jurorSvg(m, yes) {
       <path d="M31 53 C31 46 69 46 69 53 L71 78 C71 84 65 86 60 86 L57 96 C55 100 49 100 49 95 L49 85 L51 85 L51 95 C51 100 45 100 43 96 L40 86 C35 86 29 84 29 78 Z" fill="${body}" stroke="#26110d" stroke-width="2.6" stroke-linejoin="round"/>
       <ellipse cx="50" cy="36" rx="28" ry="23" fill="${body}" stroke="#26110d" stroke-width="2.8"/>
       <ellipse cx="50" cy="36" rx="21" ry="15.5" fill="#fffdf6" stroke="${ring}" stroke-width="2.2"/>
-      <text x="50" y="38.5" text-anchor="middle" dominant-baseline="middle" fill="#26110d" font-family="'Do Hyeon',sans-serif" font-size="${fs}">${c.short}</text>
+      ${line('M42 40q8 8 16 0')}
       <g class="sign"><circle cx="15" cy="14" r="11" fill="#ffd23e" stroke="#26110d" stroke-width="2.4"/><path d="M10.5 14.2 L13.8 17.5 L20 10.8" fill="none" stroke="#26110d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
     </svg>`;
   }
@@ -189,7 +214,7 @@ function jurorSvg(m, yes) {
     <g class="head-tilt">
       <ellipse cx="50" cy="36" rx="28" ry="23" fill="${body}" stroke="#26110d" stroke-width="2.8"/>
       <ellipse cx="50" cy="36" rx="21" ry="15.5" fill="#fffdf6" stroke="${ring}" stroke-width="2.2"/>
-      <text x="50" y="38.5" text-anchor="middle" dominant-baseline="middle" fill="#26110d" font-family="'Do Hyeon',sans-serif" font-size="${fs}">${c.short}</text>
+      ${line('M43 43h14')}
     </g>
     <g class="qmark"><circle cx="84" cy="14" r="10.5" fill="#fffdf6" stroke="#26110d" stroke-width="2.4"/><text x="84" y="16" text-anchor="middle" dominant-baseline="middle" fill="#c9372c" font-family="'Do Hyeon',sans-serif" font-size="15">?</text></g>
   </svg>`;
@@ -233,7 +258,7 @@ function receiptNode(idx) {
     const mad = vsBattle.mine.filter(i => (wall.items[i].ais ?? []).includes(vsBattle.aiKey)).length, ally = vsBattle.mine.length - mad;
     row(`${vsBattle.aiModel.name} 추천과 비교`, [mad && `추천을 뗌 ${mad}번`, ally && `같은 편 ${ally}번`].filter(Boolean).join(' · '));
   } else if (rcpt.mode === 'duel') {
-    row('나랑 같이 뗀 AI 1위', `${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.agree}곳 · ${aiDuel.best.pct}%)`);
+    row('나랑 제일 잘 맞은 AI', `${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.agree}곳 · ${aiDuel.best.pct}%)`);
     row('가장 어긋난 AI', `${aiDuel.worst.name} (${aiDuel.worst.pct}%${aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳 추천` : ''})`);
     if (rcpt.publicOut.length) row('내가 뗀 메뉴', rcpt.publicOut.slice(0, 5).map(i => wall.items[i].dish).join(', '));
   } else if (rcpt.mode === 'group') {
@@ -382,7 +407,7 @@ async function saveCard(x, dinner = null) {
     const badge = dinner
       ? `1차 ${dinner.full} → 2차 ${x.full} (AI ${x.ai ?? 2}/6 추천)`
       : (vsBattle ? `나 vs ${vsBattle.aiModel.name} 맞찢기${cryInfo ? ` · 가장 많이 운 AI: ${cryInfo}` : ''}`
-        : (aiDuel ? `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.agree}곳 · ${aiDuel.best.pct}%)`
+        : (aiDuel ? `나랑 제일 잘 맞은 AI: ${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.agree}곳 · ${aiDuel.best.pct}%)`
           : (matchStats(state) ? `우리 입맛 궁합 ${matchStats(state).score}% · ${x.ai >= 6 ? 'AI 6곳 만장일치' : `AI 6곳 중 ${x.ai ?? 2}곳 추천`}` : (x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집`))));
     ctx.fillText(badge, 72, 944, W - 144);
     ctx.fillStyle = '#fff'; ctx.font = '400 50px "Do Hyeon", sans-serif';
@@ -421,6 +446,7 @@ function startAiDuel() {
 function buttons(list) {
   ['b1', 'b2', 'b3'].forEach((id, i) => { const b = $(id), it = list[i]; b.hidden = !it; if (it) { b.textContent = it[0]; b.onclick = it[1]; } });
   $('b1').closest('footer > div').classList.toggle('solo', list.length === 1);
+  document.querySelector('footer').classList.toggle('lined', list.length === 1 && step === 'turn'); setTail();
 }
 const withAi = m => m.name + (m.group === 'naver' ? '과' : '와'); // 네이버 탭과, Claude와
 function say(title, sub) { $('t').textContent = title; $('s').textContent = sub; }
@@ -460,24 +486,24 @@ function aiTear() {
     const b = $('wall').querySelector(`.slot[data-i="${r.pick}"]`), t = wall.items[r.pick];
     if (b) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(r.mad); b.setAttribute('aria-pressed', 'true'); }
     drawFaces(r.pick, true, { key: me.key, mad: r.mad });
-    const shop = `AI ${t.ais.length}곳이 추천한 ${t.dish}(${t.shop})`, eul = josa(t.dish, '을/를').slice(t.dish.length);
-    if (r.mad) bubble(me.key, `${me.name}의 복수!`, `자기 추천을 떼니까, ${shop}${eul} 찢었어요.`);
-    else bubble(me.key, `${josa(me.name, '은/는')} 같은 편!`, `자기도 추천 안 한 집이라, ${shop}도 찢었어요.`);
+    const by = speaker(t), reply = by && t.say.text ? [`추천했던 ${by.name}`, `“${t.say.text}”`, by.key] : [`AI ${t.ais.length}곳이`, '추천한 집이에요.'];
+    if (r.mad) bubble(me.key, `${me.name}의 복수!`, `자기 추천을 떼니까 ${josa(t.dish, '을/를')} 찢었어요.`, reply);
+    else bubble(me.key, `${josa(me.name, '은/는')} 같은 편!`, `자기도 추천 안 한 집이라 ${t.dish}도 찢었어요.`, reply);
   } else {
     vsBattle.aiDone = true;
     bubble(me.key, me.name, '남은 집은 전부 추천한 곳이라 더 못 찢어요.');
   }
   const more = vsBattle.max - vsBattle.mine.length;
-  $('n').textContent = more ? `내 차례예요. ${more}장 더 뗄 수 있어요.` : `끝! 남은 ${wall.items.length - off.size}곳에서 골라요.`;
+  $('n').replaceChildren(el('span', more ? `내 차례예요. ${more}장 남았어요.` : `끝! 남은 ${wall.items.length - off.size}곳에서 골라요.`, 'routine')); // 작은 폰에서는 위쪽 점수와 단추가 같은 말을 하므로 이 줄만 숨긴다
   vsBattle.busy = false; drawBattleBar(); updateBattleButtons();
 }
 function updateBattleButtons() {
   if (!vsBattle) return;
   const remain = wall.items.length - off.size;
   if (vsBattle.mine.length >= vsBattle.max) {
-    buttons([[`남은 ${remain}곳 보기`, finishVsBattle], ['다시 붙이기', () => startVsBattle(vsBattle.aiKey)]]);
+    buttons([[`남은 ${remain}곳`, finishVsBattle]]);
   } else if (vsBattle.mine.length > 0) {
-    buttons([['여기서 끝내기', finishVsBattle]]);
+    buttons([['끝내기', finishVsBattle]]);
   } else {
     buttons([['그만하기', stopVsBattle]]);
   }
@@ -489,7 +515,7 @@ function draw() {
   if (phase === 'cafe') {
     const list = curItems();
     if (step === 'turn') {
-      say('2차 카페, 싫은 것만 떼세요', `1차 ${dinnerItem.dish}(${dinnerItem.shop}) 확정! 안 갈 ${wall.place} 카페만 떼어내요.`);
+      say('2차도 싫은 것만', `1차 ${dinnerItem.dish}(${dinnerItem.shop}) 확정! 안 갈 ${wall.place} 카페만 떼어내요.`);
       $('wall').replaceChildren(...list.map((_, i) => paper(i, off.has(i)))); tell();
       buttons([
         ['다 뗐어요', () => { cafeState = add(cafeState, off); off = new Set(); go('end'); }],
@@ -509,13 +535,13 @@ function draw() {
   }
   if (step === 'turn') {
     if (vsBattle) {
-      say(`나 vs ${vsBattle.aiModel.name} 맞찢기`, '상대 추천을 떼면 복수, 아니면 같은 편.');
+      say(`vs ${vsBattle.aiModel.name}`, '상대 추천을 떼면 복수, 아니면 같은 편.');
       $('wall').replaceChildren(...wall.items.map((_, i) => {
         const b = paper(i, off.has(i));
         if (vsBattle.ai.includes(i)) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(peeledPick(vsBattle.mine[vsBattle.ai.indexOf(i)])); }
         return b;
       }));
-      $('n').textContent = `싫은 종이 1장을 눌러 보세요. ${josa(vsBattle.aiModel.name, '이/가')} 바로 응수해요.`;
+      $('n').textContent = `싫은 종이를 누르면 ${josa(vsBattle.aiModel.name, '이/가')} 응수해요.`;
       updateBattleButtons();
       return;
     }
@@ -540,7 +566,8 @@ function tell(i = null) {
   const x = i === null ? null : curItems()[i], peeled = i !== null && off.has(i), n = x?.ais?.length ?? 0;
   drawFaces(i, peeled);
   drawQuip(i, peeled);
-  if (!off.size) { $('n').textContent = '싫은 게 없으면 그냥 넘겨요.'; return; }
+  $('wall').querySelector('.dare')?.classList.remove('dare');
+  if (!off.size) { if (!dare()) $('n').textContent = '싫은 게 없으면 그냥 넘겨요.'; return; }
   const side = n < 6 && !vsBattle ? mySide([...off], curItems()) : null;
   if (side) {
     const names = side.models.map(m => m.name).join('·');
@@ -630,3 +657,4 @@ addEventListener('hashchange', () => { if (location.hash !== '#brief') open(); }
 let last = null; try { last = localStorage.getItem('place'); if (location.pathname !== '/') localStorage.setItem('place', here.slug); } catch {}
 if (location.pathname === '/' && !location.hash && /^[a-z-]{2,40}$/.test(last ?? '') && last !== here.slug) location.replace(`/${last}/`); else open();
 addEventListener('click', e => { const d = document.querySelector('.more[open]'); if (d && !d.contains(e.target)) d.open = false; });
+addEventListener('resize', setTail); document.fonts?.ready.then(setTail);
