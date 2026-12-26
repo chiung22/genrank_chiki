@@ -485,7 +485,7 @@ addEventListener('popstate', e => {
 });
 function drawBack() { backBtn.hidden = !past.length; backBtn.textContent = step === 'next' ? '← 내가 뗀 것 고치기' : '← 뒤로'; backBtn.onclick = back; }
 function placeBack() { const f = $('filters'); if (past.length && f && !f.hidden) f.prepend(backBtn); else document.querySelector('.top').before(backBtn); } // 떼는 화면에서는 단추 줄에 넣어 종이 자리를 아낀다
-function go(next) { step = next; said = ''; if (next === 'turn' && phase === 'dining') { aiDuel = null; if (state.people > 0) vsBattle = null; } draw(); scrollTo(0, 0); $('t').focus({ preventScroll: true }); }
+function go(next) { step = next; said = ''; if (next === 'turn' && phase === 'dining') { aiDuel = null; if (state.people > 0) vsBattle = null; } draw(); scrollTo(0, 0); document.documentElement.scrollTop = 0; requestAnimationFrame(() => scrollTo(0, 0)); $('t').focus({ preventScroll: true }); }
 function reset() { past = []; ahead = false; if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; } phase = 'dining'; dinnerItem = null; cafeState = null; state = start(wall.items.length); off = new Set(); aiDuel = null; vsBattle = null; joined = null; history.replaceState({ d: 0 }, '', location.pathname); go('turn'); }
 
 async function sendCourse(cafe, cafeIdx) {
