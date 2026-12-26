@@ -71,8 +71,8 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 @keyframes jury-hop{0%{transform:translateY(10px) scale(.92)}70%{transform:translateY(-4px) scale(1.04)}100%{transform:translateY(0) scale(1)}}
 @keyframes jury-tilt{0%,100%{transform:rotate(0deg)}30%{transform:rotate(10deg)}70%{transform:rotate(-8deg)}}
 @keyframes jury-q{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.12)}}
-#why .quote{margin:0 0 8px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--foot) 62%,transparent);color:var(--on);font-size:14px;line-height:1.45;text-align:left}
-#why .q-meta{display:block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--go);text-align:right}
+#why .quote{position:relative;margin:0 0 14px;padding:10px 14px;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.45;text-align:left;box-shadow:4px 5px 0 var(--shade)}#why .quote b{font:400 16px/1 "Do Hyeon",sans-serif;color:#a82a1f}
+.who-said{margin:0 0 10px;font-size:15px}.who-said b{display:block;font:400 21px/1.35 "Do Hyeon",sans-serif;color:var(--red)}
 #why .why-src{margin:0 0 10px;font-size:14px}
 #why .why-src a{color:var(--on);white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .cat-nav{margin:24px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent);font-size:14px}.cat-nav a{color:var(--red);font-weight:700;text-decoration:underline}
@@ -161,3 +161,4 @@ cite{font-style:normal;font-weight:700;font-size:15px}.src{font-size:15px}#list 
 @media(max-width:480px){.filters{position:relative}.more{position:static}.more-list{max-width:100%}}
 @media(max-width:480px){footer.lined{padding:8px 14px calc(9px + env(safe-area-inset-bottom,0px));gap:6px 8px}}
 @media(max-width:375px){footer.lined{padding-inline:10px;gap:5px 6px}.lined .go{font-size:16px;padding:8px 9px}.lined .now p{font-size:14px}.battle-on #quip:not([hidden]){font-size:13px;padding:6px 9px}.battle-on .talk:has(#quip:not([hidden]))+.solo .now:has(.routine){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#faces .f-lbl{letter-spacing:-.02em}}
+@media(min-width:376px) and (max-width:480px){header{padding-top:10px;padding-bottom:2px}header p{font-size:16px;line-height:1.4;margin-top:3px}.src-bar{font-size:13px;margin-top:3px}.filters,.battle-bar{margin-top:7px}main{padding:14px 18px 8px}#wall:not(.cafes):not(.one){gap:13px}#wall:not(.cafes):not(.one) .slot{aspect-ratio:1/1.06}#wall:not(.cafes):not(.one) .slot b{padding:12px 4px 6px}.slot i.l4{font-size:5.7vw}}

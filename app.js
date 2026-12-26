@@ -66,6 +66,7 @@ function paper(i, on) {
   return b;
 }
 function peelIndices(targets, msg) {
+  clearJab();
   off = new Set();
   [...$('wall').children].forEach(b => b.setAttribute('aria-pressed', 'false'));
   targets.forEach((idx, order) => {
@@ -124,10 +125,10 @@ function dare() {
   dared = t?.m.key ?? null; if (!t) return false;
   bubble(t.m.key, t.m.name, `“${t.x.say.text}”`);
   $('wall').querySelector(`.slot[data-i="${t.i}"]`)?.classList.add('dare');
-  $('n').textContent = `떼면 ${josa(t.m.name, '이/가')} 울고, 맞찢기면 복수해요.`;
+  $('n').textContent = '한 장 떼 보세요. AI가 바로 받아쳐요.';
   return true;
 }
-function startVsBattle(preferredKey = null) {
+function startVsBattle(preferredKey = null, seed = null) {
   if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
   const counts = AI_MODELS.map(m => ({ ...m, cnt: aiNotRecCount(m.key) }));
   let picked = preferredKey ? counts.find(m => m.key === preferredKey && m.cnt > 0) : null;
@@ -135,6 +136,7 @@ function startVsBattle(preferredKey = null) {
   if (!picked || picked.cnt === 0) { $('n').textContent = '이 벽은 모든 AI가 추천해 맞찢기를 할 수 없어요.'; return; }
   off = new Set(); aiDuel = null;
   vsBattle = { aiKey: picked.key, aiModel: picked, mine: [], ai: [], max: 3, aiMax: Math.min(3, picked.cnt), busy: false, aiDone: false };
+  if (seed) { vsBattle.mine = [seed.mine]; vsBattle.ai = [seed.pick]; off = new Set([seed.mine, seed.pick]); } // 받아친 한 장에서 이어 간다
   draw();
 }
 function stopVsBattle() {
@@ -168,7 +170,7 @@ function drawFilters() {
   if (step !== 'turn' || !hasAis() || vsBattle) { box.hidden = true; return; }
   box.hidden = false;
   const kids = [], btn = (text, cls, fn) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
-  if (phase === 'dining' && state.people === 0 && AI_MODELS.some(m => aiNotRecCount(m.key) > 0)) kids.push(btn('AI와 맞찢기', 'tape', () => startVsBattle()));
+  if (phase === 'dining' && state.people === 0 && AI_MODELS.some(m => aiNotRecCount(m.key) > 0)) kids.push(jab ? btn('이어서 맞찢기', 'tape', () => startVsBattle(jab.key, jab)) : btn('AI와 맞찢기', 'tape', () => startVsBattle()));
   const more = el('details', '', 'more'), menu = el('div', '', 'more-list');
   menu.append(btn('네이버 AI 추천만 남기기', '', () => peelByGroup('naver', '네이버 AI')), btn('글로벌 AI 추천만 남기기', '', () => peelByGroup('global', '글로벌 AI')));
   if (phase === 'dining') {
@@ -179,7 +181,7 @@ function drawFilters() {
     }
   }
   more.append(el('summary', '한 번에 떼기'), menu); kids.push(more);
-  if (off.size) kids.push(btn('다시 붙이기', 'undo', () => { off = new Set(); [...$('wall').children].forEach(b => b.setAttribute('aria-pressed', 'false')); tell(); drawFilters(); }));
+  if (off.size) kids.push(btn('다시 붙이기', 'undo', () => { clearJab(); off = new Set(); [...$('wall').children].forEach(b => b.setAttribute('aria-pressed', 'false')); tell(); drawFilters(); }));
   box.replaceChildren(...kids);
 }
 const JURY_META = {
@@ -306,7 +308,8 @@ function why(x, idx) {
   if (!isCafe) nodes.push(receiptNode(idx));
   if (x.say?.text) {
     const q = el('blockquote', '', 'quote');
-    q.append(document.createTextNode(`“${x.say.text}”`), el('span', x.say.ai ? `— ${koModel(x.say.ai)}` : '', 'q-meta'));
+    if (x.say.ai) q.append(el('b', koModel(x.say.ai)), document.createTextNode(' '));
+    q.append(document.createTextNode(`“${x.say.text}”`));
     nodes.push(q);
   }
   const srcBar = el('p', '', 'why-src');
@@ -475,20 +478,41 @@ async function send() {
   } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 주소창의 주소를 보내 주세요.'; history.replaceState(null, '', '#' + pack(wall.id, state, packOpts())); }
   $('n').textContent = said;
 }
-const tornMark = mad => `${JURY_META[vsBattle.aiKey].short} ${mad ? '복수' : '같은\u00a0편'}`;
+const tornMark = (mad, key = vsBattle.aiKey) => `${JURY_META[key].short} ${mad ? '복수' : '같은\u00a0편'}`;
 const peeledPick = i => (wall.items[i].ais ?? []).includes(vsBattle.aiKey); // 내가 뗀 집이 상대의 추천이었나
+const slotAt = i => $('wall').querySelector(`.slot[data-i="${i}"]`);
+// AI가 한 장 찢는 장면: 왜 그 집인지 말하고, 그 집을 추천했던 AI가 실제 문장으로 맞선다
+function showTear(me, r) {
+  const b = slotAt(r.pick), t = wall.items[r.pick], n = r.by.length, side = n > 1 ? `AI ${n}곳의 ` : n ? `${r.by[0].name}의 ` : '';
+  if (b) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(r.mad, me.key); b.setAttribute('aria-pressed', 'true'); }
+  drawFaces(r.pick, true, { key: me.key, mad: r.mad });
+  const by = speaker(t), reply = by && t.say.text ? [`추천했던 ${by.name}`, `“${t.say.text}”`, by.key] : [`AI ${t.ais.length}곳이`, '추천한 집이에요.'];
+  if (r.mad) bubble(me.key, `${me.name}의 복수!`, `자기 추천을 떼니까, ${side && `그 집을 안 고른 ${side}`}${josa(t.dish, '을/를')} 찢었어요.`, reply);
+  else bubble(me.key, `${josa(me.name, '은/는')} 같은 편!`, `자기도 안 고른 집이라, ${side && `그 집을 고른 ${side}`}${t.dish}도 찢었어요.`, reply);
+}
+// 첫 화면에서 혼자 첫 장을 떼면 그 집을 추천한 AI가 곧바로 한 장을 찢는다.
+// 사람이 싫다고 한 집이 아니므로 off에 넣지 않고, 이어서 떼거나 넘기면 도로 붙인다.
+let jab = null, jabbed = false;
+function clearJab() {
+  if (!vsBattle && tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  if (!jab) return;
+  const b = slotAt(jab.pick); jab = null;
+  if (b) { b.classList.remove('ai-torn'); b.removeAttribute('data-ai'); b.setAttribute('aria-pressed', 'false'); }
+}
+function hitBack(i) {
+  tearTimer = null; if (vsBattle || step !== 'turn' || !off.has(i) || off.size !== 1) return;
+  const x = wall.items[i], first = speaker(x)?.key;
+  const me = AI_MODELS.filter(m => x.ais?.includes(m.key)).sort((p, q) => (q.key === first) - (p.key === first)).find(m => aiReply(m.key, wall.items, [i], i));
+  if (!me) return;
+  const r = aiReply(me.key, wall.items, [i], i); jabbed = true; jab = { key: me.key, mine: i, pick: r.pick };
+  showTear(me, r); $('n').textContent = `계속 떼면 ${josa(wall.items[r.pick].dish, '은/는')} 도로 붙어요.`; drawFilters();
+}
 function aiTear() {
   if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
   if (!vsBattle) return;
   const me = vsBattle.aiModel, r = aiReply(me.key, wall.items, [...vsBattle.mine, ...vsBattle.ai], vsBattle.mine.at(-1));
   if (r) {
-    vsBattle.ai.push(r.pick); off.add(r.pick);
-    const b = $('wall').querySelector(`.slot[data-i="${r.pick}"]`), t = wall.items[r.pick];
-    if (b) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(r.mad); b.setAttribute('aria-pressed', 'true'); }
-    drawFaces(r.pick, true, { key: me.key, mad: r.mad });
-    const by = speaker(t), reply = by && t.say.text ? [`추천했던 ${by.name}`, `“${t.say.text}”`, by.key] : [`AI ${t.ais.length}곳이`, '추천한 집이에요.'];
-    if (r.mad) bubble(me.key, `${me.name}의 복수!`, `자기 추천을 떼니까 ${josa(t.dish, '을/를')} 찢었어요.`, reply);
-    else bubble(me.key, `${josa(me.name, '은/는')} 같은 편!`, `자기도 추천 안 한 집이라 ${t.dish}도 찢었어요.`, reply);
+    vsBattle.ai.push(r.pick); off.add(r.pick); showTear(me, r);
   } else {
     vsBattle.aiDone = true;
     bubble(me.key, me.name, '남은 집은 전부 추천한 곳이라 더 못 찢어요.');
@@ -509,6 +533,8 @@ function updateBattleButtons() {
   }
 }
 function draw() {
+  if (!vsBattle && tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  jab = null;
   const show = step === 'turn' || step === 'end'; $('wall').hidden = !show; $('pass').hidden = show; $('n').textContent = said; $('why').hidden = true;
   $('wall').className = step === 'end' ? 'few' : (phase === 'cafe' ? 'cafes' : '');
   drawFilters(); drawBattleBar(); drawFaces(); drawQuip();
@@ -604,12 +630,15 @@ $('wall').onclick = e => {
     }
     return;
   }
+  if (jab?.pick === i) { clearJab(); tell(); $('n').textContent = '도로 붙였어요.'; drawFilters(); return; }
+  clearJab();
   const len = curItems().length;
   if (off.has(i)) off.delete(i); else if (off.size === len - 1) { $('n').textContent = '하나는 남겨 주세요.'; return; } else off.add(i);
   b.setAttribute('aria-pressed', off.has(i)); tell(i); drawFilters();
+  if (!jabbed && phase === 'dining' && !state.people && off.size === 1 && off.has(i)) tearTimer = setTimeout(hitBack, 900, i);
 };
 async function open() {
-  const got = unpack(location.hash); wall = here; vsBattle = null;
+  const got = unpack(location.hash); wall = here; vsBattle = null; jabbed = false;
   if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
   let slowTimer = null;
   try {

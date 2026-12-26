@@ -230,7 +230,7 @@ ${share(p, t, desc, ogSlug, ogAlt)}${ld(schema)}<link rel="preload" href="/font.
   <p><strong>${esc(w.place)}</strong>에서 GenRank.com 6대 AI 중 <strong>${x.ai}곳</strong>이 추천한 ${isCafe ? '2차 카페' : '가게'}입니다.${x.vibe ? ` (${esc(x.vibe)})` : ''} (${day(w.week)} 주 측정)</p>
   ${x.say ? `<blockquote>“${esc(x.say.text)}” <cite>— ${esc(x.say.ai)}</cite></blockquote>` : ''}
   <h2>6대 AI 추천 현황</h2>
-  <ul class="brief-models">${AI_INFO.map(m => { const yes = (x.ais ?? []).includes(m.key); return `<li><span>${esc(m.name)}</span><strong>${yes ? '찬성 (추천)' : '미추천'}</strong></li>`; }).join('')}</ul>
+  ${[['추천한 AI', true], ['추천 안 한 AI', false]].map(([t, yes]) => { const names = AI_INFO.filter(m => (x.ais ?? []).includes(m.key) === yes).map(m => m.name); return names.length ? `<p class="who-said">${t} <b>${esc(names.join(' · '))}</b></p>` : ''; }).join('')}
   <p class="shop-actions"><a class="map-btn" href="${mapUrl}" target="_blank" rel="noopener">네이버 지도에서 보기</a> <a class="src-btn" href="/q/${x.q}/">이 질문의 전체 결과 보기</a> <a class="src-btn" href="${gen(x.q)}" target="_blank" rel="noopener">출처: GenRank.com 원본 질문 (${esc(x.ask)})</a></p>
   <p class="src">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (${day(w.week)} 주) · <a href="/${w.slug}/from/">${esc(w.place)} 선정 기준 보기</a></p>
 </section>
