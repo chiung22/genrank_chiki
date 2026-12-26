@@ -17,8 +17,8 @@ export function choose(state, random = Math.random) {
   return { ...state, pick: items[Math.floor(random() * items.length)] };
 }
 
-export function chooseByAi(state, wallItems, random = Math.random) {
-  const { items } = left(state);
+export function chooseByAi(state, wallItems, random = Math.random, skip = null) {
+  const items = left(state).items.filter(i => i !== skip);
   const maxAi = Math.max(...items.map(i => wallItems?.[i]?.ai ?? 0));
   const top = items.filter(i => (wallItems?.[i]?.ai ?? 0) === maxAi);
   return { ...state, pick: top[Math.floor(random() * top.length)] };
@@ -86,6 +86,17 @@ export function aiReply(aiKey, wallItems, takenIndices, last) {
   return pick ? { pick: pick.i, mad, by: pick.by } : null;
 }
 // 링크로 받은 결과에서 AI가 뗀 순서를 규칙대로 되살린다. 예전 규칙으로 만든 링크면 받은 집 목록을 그대로 쓴다.
+// 둘 이상이 다 떼고 나면 AI 한 곳도 남은 집에서 하나를 뗀다. 여섯 AI가 가장 적게 추천한 집을, 그 집은 추천하지 않고 남은 다른 집을 가장 많이 추천한 AI가 뗀다.
+// 다 떼고 남은 집만 보고 정하므로 누가 무엇을 뗐는지 드러나지 않는다. 고르는 것은 사람 몫이라 세 곳 이상 남았을 때만 뗀다.
+export function aiJoin(state, wallItems) {
+  const { items, agreed } = left(state);
+  if (state.people < 2 || !agreed || items.length < 3) return null;
+  const has = (i, k) => (wallItems[i]?.ais ?? []).includes(k);
+  const [r] = items.filter(i => wallItems[i]?.ais?.length)
+    .flatMap(i => AI_MODELS.filter(m => !has(i, m.key)).map(m => ({ pick: i, key: m.key, n: wallItems[i].ais.length, like: items.filter(x => has(x, m.key)).length })))
+    .filter(x => x.like > 0).sort((a, b) => a.n - b.n || b.like - a.like || a.pick - b.pick);
+  return r ? { key: r.key, pick: r.pick } : null;
+}
 export function replayAi(aiKey, wallItems, mine, torn) {
   const ai = [];
   mine.forEach((x, n) => { if (ai.length >= torn.length) return; const r = aiReply(aiKey, wallItems, [...mine.slice(0, n + 1), ...ai], x); if (r) ai.push(r.pick); });
@@ -110,18 +121,19 @@ export function josa(word, pair) {
 }
 
 // 실제 벽 데이터로만 영수증 요약 계산. 2인 이상일 때는 개인 비밀을 지키기 위해 모두 뗀 것만 공개한다.
-export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle = null }) {
+export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle = null, joined = null }) {
   const total = wallItems.length, pickItem = wallItems[pickIdx];
   const anyPeeled = state.count.flatMap((n, i) => n > 0 ? [i] : []);
+  const peeledCount = anyPeeled.length + (joined ? 1 : 0);
   const mode = vsBattle ? 'battle' : aiDuel ? 'duel' : state.people >= 2 ? 'group' : 'solo';
   const compat = mode === 'group' ? matchStats(state) : null;
   const publicOut = mode === 'group' ? (compat?.bothOut ?? []) : anyPeeled;
   // 2인 이상에서는 개인 비밀을 간접 노출하지 않도록 모두 함께 뗀 집(publicOut) 기준으로만 운 AI를 집계한다.
   const cry = cryAis(mode === 'group' ? publicOut : anyPeeled, wallItems);
   const droppedUnanimous = publicOut.filter(i => (wallItems[i]?.ai ?? 0) >= 6);
-  let verdict = anyPeeled.length === 0
+  let verdict = peeledCount === 0
     ? '아무것도 떼지 않고 바로 고른 집이에요.'
-    : `${total}곳 중 ${anyPeeled.length}곳이 떨어지고 살아남은 집이에요.`;
+    : `${total}곳 중 ${peeledCount}곳이 떨어지고 살아남은 집이에요.`;
   if ((pickItem?.ai ?? 0) >= 6) {
     verdict = 'AI 6곳 만장일치 집이 끝까지 살아남았어요.';
   } else if (droppedUnanimous.length) {
@@ -136,7 +148,7 @@ export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle
   } else if ((pickItem?.ai ?? 0) <= 2 && anyPeeled.length > 0) {
     verdict = `AI 6곳 중 ${pickItem.ai}곳만 추천한 집이 끝까지 살아남았어요.`;
   }
-  return { mode, total, peeledCount: anyPeeled.length, publicOut, compat, cry, droppedUnanimous, verdict };
+  return { mode, total, peeledCount, publicOut, compat, cry, droppedUnanimous, verdict };
 }
 
 // 링크: #벽이름.사람수.떼인수들.뽑힌번호[.ai | .vs-모델-내인덱스들][.c카페번호]
@@ -148,12 +160,13 @@ export function pack(wall, s, opts = false) {
     const mineCode = (opts.vs.mine ?? []).map(i => i.toString(36)).join('');
     base += `.vs-${opts.vs.aiKey}-${mineCode}`;
   }
+  else if (opts?.join && VALID_AI.has(opts.join.key)) base += `.w-${opts.join.key}-${opts.join.pick}`;
   if (typeof opts?.cafe === 'number' && opts.cafe >= 0) base += `.c${opts.cafe}`;
   return base;
 }
 
 export function unpack(text) {
-  const m = /^#?([a-z0-9-]{1,60})\.([1-9])\.(\d{2,40})\.(\d{0,2})(?:\.(ai)|\.vs-([a-z]{2,10})-([0-9a-z]{0,12}))?(?:\.c(\d{1,2}))?$/.exec(text || '');
+  const m = /^#?([a-z0-9-]{1,60})\.([1-9])\.(\d{2,40})\.(\d{0,2})(?:\.(ai)|\.vs-([a-z]{2,10})-([0-9a-z]{0,12})|\.w-([a-z]{2,10})-(\d{1,2}))?(?:\.c(\d{1,2}))?$/.exec(text || '');
   if (!m) return null;
   const people = Number(m[2]), count = [...m[3]].map(Number), pick = m[4] === '' ? null : Number(m[4]);
   if (count.some(n => n > people)) return null;
@@ -166,6 +179,11 @@ export function unpack(text) {
     const mine = [...m[7]].map(ch => parseInt(ch, 36)).filter(i => i >= 0 && i < count.length);
     out.vs = { aiKey: m[6], mine };
   }
-  if (m[8] !== undefined) out.cafe = Number(m[8]);
+  if (m[8]) {
+    const at = Number(m[9]);
+    if (!VALID_AI.has(m[8]) || people < 2 || count[at] !== 0 || at === pick) return null;
+    out.join = { key: m[8], pick: at };
+  }
+  if (m[10] !== undefined) out.cafe = Number(m[10]);
   return out;
 }

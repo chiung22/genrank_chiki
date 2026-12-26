@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { wallId } from './week.mjs';
-import { start, add, left, choose, chooseByAi, matchStats, matchAis, cryAis, aiReply, replayAi, mySide, josa, receiptData, pack, unpack } from './engine.js';
+import { start, add, left, choose, chooseByAi, matchStats, matchAis, cryAis, aiReply, aiJoin, replayAi, mySide, josa, receiptData, pack, unpack } from './engine.js';
 test('아무도 안 뗀 것만 남는다', () => { const s = add(add(start(4), [0]), [0, 2]); assert.deepEqual(left(s), { items: [1, 3], agreed: true }); });
 test('다 떼였으면 가장 적게 떼인 것이 남는다', () => { const s = add(add(start(3), [0, 1]), [0, 2]); assert.deepEqual(left(s), { items: [1, 2], agreed: false }); });
 test('세 명 이상도 된다', () => { let s = start(5); for (const o of [[0], [1], [2], [3]]) s = add(s, o); assert.deepEqual(left(s).items, [4]); assert.equal(s.people, 4); });
@@ -126,4 +126,23 @@ test('잘 맞은 AI와 어긋난 AI가 동점이면 모두 알려 준다', () =>
   const res = matchAis([2], wall);
   assert.deepEqual(res.bests.map(m => m.key).sort(), ['claude', 'gpt']);
   assert.deepEqual(res.worsts.map(m => m.key), ['gemini']);
+});
+test('둘이 다 떼고 세 곳 이상 남으면 AI도 추천하지 않은 집을 하나 뗀다', () => {
+  const wall = [{ ais: ['gpt', 'claude'] }, { ais: ['gpt'] }, { ais: ['gpt', 'claude', 'gemini'] }, { ais: ['claude'] }, { ais: ['gemini'] }];
+  const s = add(add(start(5), [4]), []), r = aiJoin(s, wall);
+  assert.deepEqual(r, { key: 'claude', pick: 1 }); assert.ok(!wall[r.pick].ais.includes(r.key));
+  assert.deepEqual(aiJoin(add(add(start(5), []), [4]), wall), r); // 누가 뗐는지와 상관없다
+  assert.equal(aiJoin(add(start(5), []), wall), null); // 혼자
+  assert.equal(aiJoin(add(add(start(5), [0, 1]), [2]), wall), null); // 두 곳만 남음
+  assert.equal(aiJoin(add(add(start(5), [0, 1, 2]), [3, 4]), wall), null); // 합의 실패
+  assert.equal(aiJoin(s, wall.map(() => ({}))), null); // AI별 자료가 없는 옛 벽
+  for (const q of [0, .5, .99]) assert.notEqual(chooseByAi(s, wall, () => q, r.pick).pick, r.pick);
+});
+test('AI가 뗀 종이가 링크와 영수증에 남는다', () => {
+  const s = { ...add(add(start(4), [0]), [0]), pick: 1 }, join = { key: 'gpt', pick: 3 }, t = pack('w-1', s, { join });
+  assert.equal(t, 'w-1.2.2000.1.w-gpt-3'); assert.deepEqual(unpack('#' + t), { wall: 'w-1', state: s, join });
+  assert.deepEqual(unpack('#' + pack('w-1', s, { join, cafe: 2 })), { wall: 'w-1', state: s, join, cafe: 2 });
+  for (const bad of ['w-1.2.2000.1.w-gpt-0', 'w-1.2.2000.1.w-gpt-1', 'w-1.2.2000.1.w-gpt-9', 'w-1.2.2000.1.w-zzz-3', 'w-1.1.1000.1.w-gpt-3']) assert.equal(unpack('#' + bad), null, bad);
+  const wallItems = [0, 1, 2, 3].map(i => ({ dish: 'm' + i, shop: 's' + i, ai: 3, ais: ['claude'] }));
+  assert.equal(receiptData({ wallItems, state: s, pickIdx: 1, joined: join }).peeledCount, 2); assert.equal(receiptData({ wallItems, state: s, pickIdx: 1 }).peeledCount, 1);
 });
