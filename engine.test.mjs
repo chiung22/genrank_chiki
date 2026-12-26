@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { start, add, left, choose, chooseByAi, matchStats, matchAis, pack, unpack } from './engine.js';
+import { start, add, left, choose, chooseByAi, matchStats, matchAis, cryAis, pickAiTear, josa, receiptData, pack, unpack } from './engine.js';
 test('아무도 안 뗀 것만 남는다', () => { const s = add(add(start(4), [0]), [0, 2]); assert.deepEqual(left(s), { items: [1, 3], agreed: true }); });
 test('다 떼였으면 가장 적게 떼인 것이 남는다', () => { const s = add(add(start(3), [0, 1]), [0, 2]); assert.deepEqual(left(s), { items: [1, 2], agreed: false }); });
 test('세 명 이상도 된다', () => { let s = start(5); for (const o of [[0], [1], [2], [3]]) s = add(s, o); assert.deepEqual(left(s).items, [4]); assert.equal(s.people, 4); });
@@ -38,3 +38,39 @@ test('링크로 보냈다가 그대로 되돌아온다', () => {
   assert.deepEqual(unpack('#' + pack('sample', duelState, true)), { wall: 'sample', state: duelState, duel: true });
 });
 test('망가진 링크는 받지 않는다', () => { for (const t of ['', '#', '#home', '#sample.1.0200.', '#sample.0.0000.', '#../x.1.0000.', '#sample.1.0100.1', '#sample.1.0000.9', '#sample.1.00<0.']) assert.equal(unpack(t), null, t); });
+test('제일 많이 운 AI는 동점이면 모두 함께 반환한다', () => {
+  const wall = [
+    { ai: 2, ais: ['gpt', 'claude'] },
+    { ai: 2, ais: ['gpt', 'ntab'] },
+    { ai: 2, ais: ['claude', 'ntab'] },
+  ];
+  const res = cryAis([0, 1, 2], wall);
+  assert.equal(res.count, 2);
+  assert.deepEqual(res.models.map(m => m.key), ['gpt', 'claude', 'ntab']);
+  assert.deepEqual(cryAis([], wall), { count: 0, models: [] });
+});
+test('맞찢기 AI는 자기가 추천하지 않은 집만 찢고, 없으면 null을 반환한다', () => {
+  const wall = [
+    { ai: 5, ais: ['gpt', 'gemini', 'google', 'ntab', 'nbrief'] },
+    { ai: 3, ais: ['claude', 'gpt', 'ntab'] },
+    { ai: 2, ais: ['gpt', 'ntab'] },
+  ];
+  assert.equal(pickAiTear('claude', wall, []), 0);
+  assert.equal(pickAiTear('claude', wall, [0]), 2);
+  assert.equal(pickAiTear('claude', wall, [0, 2]), null);
+});
+test('영수증은 2인 이상일 때 둘 다 뗀 것만 공개해 개인 비밀을 지킨다', () => {
+  const wall = [
+    { dish: '파스타', shop: 'A', ai: 6, ais: ['gpt', 'claude', 'gemini', 'google', 'ntab', 'nbrief'] },
+    { dish: '초밥', shop: 'B', ai: 4, ais: ['gpt', 'claude', 'ntab', 'nbrief'] },
+    { dish: '국밥', shop: 'C', ai: 3, ais: ['ntab', 'nbrief', 'gemini'] },
+  ];
+  // 1번 사람만 6/6 집(0)을 뗐고, 둘 다 뗀 건 초밥(1)뿐
+  const s = add(add(start(3), [0, 1]), [1]);
+  const r = receiptData({ wallItems: wall, state: s, pickIdx: 2 });
+  assert.deepEqual(r.publicOut, [1]);
+  assert.deepEqual(r.droppedUnanimous, []);
+  assert.ok(!r.verdict.includes('A'));
+  assert.equal(josa('네이버 탭', '이/가'), '네이버 탭이');
+  assert.equal(josa('Claude', '이/가'), 'Claude가');
+});

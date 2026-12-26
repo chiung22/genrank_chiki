@@ -16,6 +16,22 @@ header p{margin:5px 0 0}
 .chip:hover,.chip:focus-visible{background:var(--go);color:var(--ink);border-color:var(--go);outline:0}
 .chip.reset{background:transparent;border-style:dashed}
 .chip.mem{border-color:var(--go);color:var(--go)}
+.chip.battle{background:var(--go);color:var(--ink);border-color:var(--go)}
+.battle-bar{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--foot) 68%,transparent);display:grid;gap:8px}
+.battle-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:14px}
+.battle-score{font:400 16px/1.2 "Do Hyeon",sans-serif;color:var(--go)}
+.battle-quit{font:400 13px/1 "Do Hyeon",sans-serif;padding:5px 10px;border:1.5px solid color-mix(in srgb,var(--on) 55%,transparent);border-radius:999px;background:transparent;color:var(--on);cursor:pointer}
+.battle-quit:hover,.battle-quit:focus-visible{background:var(--go);color:var(--ink);border-color:var(--go);outline:0}
+.battle-ais{display:flex;flex-wrap:wrap;gap:6px}
+.ai-pick{font:400 13.5px/1 "Do Hyeon",sans-serif;padding:6px 10px;border:1.5px solid color-mix(in srgb,var(--on) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--foot) 45%,transparent);color:var(--on);cursor:pointer}
+.ai-pick.on{background:var(--go);color:var(--ink);border-color:var(--go)}
+.ai-pick:disabled{opacity:.42;cursor:not-allowed}
+.quip{margin:0 0 12px;padding:9px 13px;border-radius:10px;background:color-mix(in srgb,var(--foot) 74%,transparent);color:var(--on);font-size:14px;line-height:1.45;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.quip .q-cnt{font:400 13px/1 "Do Hyeon",sans-serif;padding:3px 7px;border-radius:999px;background:color-mix(in srgb,var(--paper) 18%,transparent);color:var(--go);white-space:nowrap}
+.quip .q-cnt.all6{background:var(--go);color:var(--ink)}
+.quip .q-who{font-weight:700;color:var(--go)}
+.slot.ai-torn::before{content:attr(data-ai);text-decoration:none;color:var(--go);opacity:.95;font-size:14px;line-height:1.2;text-align:center;padding:4px}
+.slot.ai-torn[aria-pressed=true] b{transform:translate(60vw,-25vh) rotate(-28deg);opacity:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;width:100%;margin:auto;overflow:clip}
 #wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 13px}
@@ -81,9 +97,19 @@ main{display:grid;align-content:center;padding:14px 18px 28px;max-width:760px;wi
 #why .cafe-cta{margin:10px 0 6px}
 #why .cafe-next{font:400 18px/1 "Do Hyeon",sans-serif;padding:10px 20px;border:0;border-radius:10px;background:var(--go);color:var(--ink);box-shadow:0 3px 0 #a77f00;cursor:pointer}
 #why .cafe-next:hover{transform:translateY(-1px)}
-#why .course-ticket{margin:0 0 14px;padding:12px 16px;border-radius:10px;background:var(--paper);color:var(--ink);text-align:left;box-shadow:4px 5px 0 var(--shade)}
+#why .course-ticket{margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--paper);color:var(--ink);text-align:left;box-shadow:4px 5px 0 var(--shade)}
 #why .c-step{margin:0;font:400 17px/1.4 "Do Hyeon",sans-serif;color:#7a2018}
 #why .c-step.now{margin-top:4px;font-size:21px;color:var(--ink)}
+#why .c-cry{margin:8px 0 0;padding-top:7px;border-top:1px dashed color-mix(in srgb,var(--ink) 25%,transparent);font-size:13.5px;color:#5a261d}
+#why .receipt{margin:0 0 12px;padding:14px 16px;border-radius:10px;background:var(--paper);color:var(--ink);text-align:left;box-shadow:5px 6px 0 var(--shade)}
+#why .rcpt-head{margin:0 0 8px;padding-bottom:8px;border-bottom:2px dashed color-mix(in srgb,var(--ink) 30%,transparent);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
+#why .rcpt-title{font:400 18px/1.2 "Do Hyeon",sans-serif;color:#7a2018}
+#why .rcpt-sub{font-size:13px;font-weight:700;color:#5a261d}
+#why .rcpt-rows{margin:0;display:grid;gap:0}
+#why .rcpt-rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;padding:6px 0;border-bottom:1px dashed color-mix(in srgb,var(--ink) 20%,transparent);font-size:14px;line-height:1.4}
+#why .rcpt-rows dt{color:#6a382e;font-weight:700}
+#why .rcpt-rows dd{margin:0;color:var(--ink);font-weight:700;text-align:right;flex:1 1 140px}
+#why .rcpt-verdict{margin:10px 0 0;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,#c9372c 11%,transparent);color:#7a2018;font:400 16px/1.35 "Do Hyeon",sans-serif;text-align:center}
 .split-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 24px;margin:12px 0 24px}
 #brief{background:var(--page);color:var(--text);padding:34px 20px 38px;border-top:5px solid var(--foot)}
 .brief-in{max-width:760px;margin:auto}

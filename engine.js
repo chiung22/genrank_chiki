@@ -61,6 +61,72 @@ export function matchAis(offSet, wallItems) {
   return { best, worst, scores, pick };
 }
 
+// 떼어진 집들을 추천했던 AI 중 가장 많이 탈락한 AI를 찾는다(동점이면 모두 반환).
+export function cryAis(peeledIndices, wallItems) {
+  const peeled = [...new Set(peeledIndices)].filter(i => i >= 0 && i < wallItems.length);
+  if (!peeled.length || !wallItems.some(x => Array.isArray(x.ais) && x.ais.length)) return { count: 0, models: [] };
+  const rows = AI_MODELS.map(m => ({
+    ...m,
+    hits: peeled.filter(i => (wallItems[i].ais ?? []).includes(m.key)).length,
+  }));
+  const max = Math.max(...rows.map(r => r.hits));
+  if (!max) return { count: 0, models: [] };
+  return { count: max, models: rows.filter(r => r.hits === max) };
+}
+
+// 맞찢기: 상대 AI는 자기가 추천하지 않은 집 중에서만 1장을 찢는다(추천한 집은 절대 찢지 않음).
+// 다른 AI들이 많이 추천한 집을 우선 찢어 AI 의견 갈림이 드러나게 한다.
+export function pickAiTear(aiKey, wallItems, takenIndices = []) {
+  const taken = new Set(takenIndices);
+  const candidates = [];
+  wallItems.forEach((x, i) => {
+    if (taken.has(i)) return;
+    if ((x.ais ?? []).includes(aiKey)) return;
+    candidates.push(i);
+  });
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => (wallItems[b].ai ?? 0) - (wallItems[a].ai ?? 0) || a - b);
+  return candidates[0];
+}
+
+// 한국어 받침 유무에 따른 조사 선택(예: josa('네이버 탭', '이/가') -> '네이버 탭이')
+export function josa(word, pair) {
+  const [withBat, withoutBat] = pair.split('/');
+  const s = String(word || '').trim();
+  if (!s) return s;
+  const last = s.charCodeAt(s.length - 1);
+  if (last >= 0xac00 && last <= 0xd7a3) return s + ((last - 0xac00) % 28 !== 0 ? withBat : withoutBat);
+  return s + withoutBat;
+}
+
+// 실제 벽 데이터로만 영수증 요약 계산. 2인 이상일 때는 개인 비밀을 지키기 위해 모두 뗀 것만 공개한다.
+export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle = null }) {
+  const total = wallItems.length, pickItem = wallItems[pickIdx];
+  const anyPeeled = state.count.flatMap((n, i) => n > 0 ? [i] : []);
+  const mode = vsBattle ? 'battle' : aiDuel ? 'duel' : state.people >= 2 ? 'group' : 'solo';
+  const compat = mode === 'group' ? matchStats(state) : null;
+  const publicOut = mode === 'group' ? (compat?.bothOut ?? []) : anyPeeled;
+  const cry = cryAis(anyPeeled, wallItems);
+  // 실제 6/6 만장일치 집 탈락 여부(2인 이상에서는 모두가 뗀 경우에만 공개해 비밀 유지)
+  const droppedUnanimous = publicOut.filter(i => (wallItems[i]?.ai ?? 0) >= 6);
+  let verdict = `${total}곳 중 ${anyPeeled.length}곳이 떨어지고 살아남은 집이에요.`;
+  if ((pickItem?.ai ?? 0) >= 6) {
+    verdict = 'AI 6곳 만장일치 집이 끝까지 살아남았어요.';
+  } else if (droppedUnanimous.length) {
+    const names = droppedUnanimous.slice(0, 2).map(i => wallItems[i].shop).join(', ');
+    verdict = `AI 6곳 만장일치 집(${names})을 떼고 골랐어요.`;
+  } else if (mode === 'battle') {
+    verdict = `나와 ${josa(vsBattle.aiModel.name, '이/가')} 번갈아 찢고 남은 집이에요.`;
+  } else if (mode === 'group' && publicOut.length) {
+    const who = state.people === 2 ? '둘 다' : '모두';
+    const menuTxt = publicOut.slice(0, 3).map(i => wallItems[i].dish).join('·');
+    verdict = `${who} 싫은 ${josa(menuTxt, '을/를')} 피해서 남은 집이에요.`;
+  } else if ((pickItem?.ai ?? 0) <= 2 && anyPeeled.length > 0) {
+    verdict = `AI 6곳 중 ${pickItem.ai}곳만 추천한 집이 끝까지 살아남았어요.`;
+  }
+  return { mode, total, peeledCount: anyPeeled.length, publicOut, compat, cry, droppedUnanimous, verdict };
+}
+
 // 링크: #벽이름.사람수.떼인수들.뽑힌번호[.ai]   예) #sample.1.010000000100.
 export const pack = (wall, s, duel = false) => `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}${duel ? '.ai' : ''}`;
 

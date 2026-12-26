@@ -1,8 +1,8 @@
-import { start, add, left, chooseByAi, matchStats, matchAis, AI_MODELS, pack, unpack } from './engine.js';
+import { start, add, left, chooseByAi, matchStats, matchAis, cryAis, pickAiTear, josa, receiptData, AI_MODELS, pack, unpack } from './engine.js';
 const $ = i => document.getElementById(i), TILT = [-2, 1.5, -1, 2, 1, -2, 2, -1.5, -1, 2, -2, 1];
 let here = { id: '', slug: '', place: '', week: '', items: [] };
 try { here = JSON.parse($('data').textContent); } catch {}
-let wall = here, state, off = new Set(), step = 'turn', said = '', aiDuel = null;
+let wall = here, state, off = new Set(), step = 'turn', said = '', aiDuel = null, vsBattle = null, tearTimer = null;
 let phase = 'dining', dinnerItem = null, cafeState = null;
 
 const link = () => new URL(`/${wall.slug}/`, location.href).href + '#' + pack(wall.id, state, Boolean(aiDuel));
@@ -59,7 +59,7 @@ function peelIndices(targets, msg) {
       if (btn && off.has(idx)) btn.setAttribute('aria-pressed', 'true');
     }, order * 45);
   });
-  drawFaces(); $('n').textContent = msg;
+  drawFaces(); drawQuip(); $('n').textContent = msg;
   drawFilters();
 }
 function peelByGroup(group, label) {
@@ -71,15 +71,74 @@ function peelByGroup(group, label) {
   const targets = keep.filter(k => !k.ok).map(k => k.i);
   peelIndices(targets, `${label} 추천 ${okCount}곳만 남기고 ${targets.length}개 한 번에 뗐어요.`);
 }
+function drawQuip(i = null, peeled = false) {
+  const box = $('quip'); if (!box) return;
+  const x = (i !== null && peeled && step === 'turn') ? curItems()[i] : null;
+  if (!x?.say?.text) { box.hidden = true; box.replaceChildren(); return; }
+  const n = x.ais?.length ?? x.ai ?? 0;
+  const cnt = el('span', n >= 6 ? 'AI 6곳 전원 추천' : `AI ${n}곳 추천`, n >= 6 ? 'q-cnt all6' : 'q-cnt');
+  const who = el('span', `${x.say.ai}:`, 'q-who');
+  const msg = el('span', `“${x.say.text}”`, 'q-txt');
+  box.replaceChildren(cnt, who, msg);
+  box.hidden = false;
+}
+function aiNotRecCount(aiKey) {
+  return wall.items.filter(x => !(x.ais ?? []).includes(aiKey)).length;
+}
+function startVsBattle(preferredKey = null) {
+  if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  const counts = AI_MODELS.map(m => ({ ...m, cnt: aiNotRecCount(m.key) }));
+  let picked = preferredKey ? counts.find(m => m.key === preferredKey && m.cnt > 0) : null;
+  if (!picked) picked = counts.find(m => m.cnt >= 3) ?? counts.sort((a, b) => b.cnt - a.cnt)[0];
+  if (!picked || picked.cnt === 0) { $('n').textContent = '이 벽은 모든 AI가 추천해 맞찢기를 할 수 없어요.'; return; }
+  off = new Set(); aiDuel = null;
+  vsBattle = { aiKey: picked.key, aiModel: picked, mine: [], ai: [], max: 3, busy: false, aiDone: false };
+  draw();
+}
+function stopVsBattle() {
+  if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  vsBattle = null; off = new Set(); draw();
+}
+function finishVsBattle() {
+  if (!vsBattle) return;
+  if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  recordHate(new Set(vsBattle.mine));
+  state = add(add(start(wall.items.length), vsBattle.mine), vsBattle.ai);
+  off = new Set();
+  go('end');
+}
+function drawBattleBar() {
+  const box = $('battle-bar'); if (!box) return;
+  if (!vsBattle || step !== 'turn' || phase !== 'dining') { box.hidden = true; box.replaceChildren(); return; }
+  box.hidden = false;
+  const head = el('div', '', 'battle-head');
+  const score = el('span', `나 ${vsBattle.mine.length}/${vsBattle.max}장 · ${vsBattle.aiModel.name} ${vsBattle.ai.length}/${vsBattle.max}장`, 'battle-score');
+  const quit = el('button', '일반 떼기로 돌아가기', 'battle-quit'); quit.type = 'button'; quit.onclick = stopVsBattle;
+  head.append(score, quit);
+  const ais = el('div', '', 'battle-ais');
+  AI_MODELS.forEach(m => {
+    const cnt = aiNotRecCount(m.key), btn = el('button', cnt ? m.name : `${m.name}(전부추천)`, m.key === vsBattle.aiKey ? 'ai-pick on' : 'ai-pick');
+    btn.type = 'button'; btn.disabled = cnt === 0;
+    btn.onclick = () => { if (m.key !== vsBattle.aiKey) startVsBattle(m.key); };
+    ais.append(btn);
+  });
+  box.replaceChildren(head, ais);
+}
 function drawFilters() {
   const box = $('filters'); if (!box) return;
-  if (step !== 'turn' || !hasAis()) { box.hidden = true; return; }
+  if (step !== 'turn' || !hasAis() || vsBattle) { box.hidden = true; return; }
   box.hidden = false;
+  const kids = [];
+  if (phase === 'dining' && state.people === 0 && AI_MODELS.some(m => aiNotRecCount(m.key) > 0)) {
+    const bVs = el('button', 'AI 1명과 3장 맞찢기', 'chip battle'); bVs.type = 'button';
+    bVs.onclick = () => startVsBattle();
+    kids.push(bVs);
+  }
   const bNaver = el('button', '네이버 AI만 남기기', 'chip'), bGlobal = el('button', '글로벌 AI만 남기기', 'chip');
   bNaver.type = bGlobal.type = 'button';
   bNaver.onclick = () => peelByGroup('naver', '네이버 AI');
   bGlobal.onclick = () => peelByGroup('global', '글로벌 AI');
-  const kids = [bNaver, bGlobal];
+  kids.push(bNaver, bGlobal);
   if (phase === 'dining') {
     const hate = loadHate(), hits = wall.items.map((x, i) => ({ i, d: x.dish })).filter(x => hate[x.d]);
     if (hits.length && hits.length < wall.items.length) {
@@ -150,6 +209,38 @@ function startCafe(dinner) {
   if (!wall.cafes?.length) return;
   phase = 'cafe'; dinnerItem = dinner; cafeState = start(wall.cafes.length); off = new Set(); go('turn');
 }
+function formatCry(cry) {
+  if (!cry?.count || !cry.models.length) return '';
+  const names = cry.models.map(m => m.name).join(' · ');
+  return `${names} (${cry.models.length > 1 ? '각 ' : ''}${cry.count}곳 탈락)`;
+}
+function receiptNode(idx) {
+  const rcpt = receiptData({ wallItems: wall.items, state, pickIdx: idx, aiDuel, vsBattle });
+  const box = el('section', '', 'receipt');
+  box.setAttribute('aria-label', '오늘의 식탁 영수증');
+  const head = el('div', '', 'rcpt-head');
+  head.append(el('span', `오늘의 식탁 영수증 · ${wall.place}`, 'rcpt-title'), el('span', `${rcpt.total}곳 중 ${rcpt.peeledCount}곳 뗌`, 'rcpt-sub'));
+  const dl = el('dl', '', 'rcpt-rows');
+  const row = (k, v) => { const d = el('div'); d.append(el('dt', k), el('dd', v)); dl.append(d); };
+  if (rcpt.mode === 'battle') {
+    row('대결', `나 vs ${vsBattle.aiModel.name} (${vsBattle.mine.length}장 / ${vsBattle.ai.length}장)`);
+    if (vsBattle.mine.length) row('내가 뗀 메뉴', vsBattle.mine.map(i => wall.items[i].dish).join(', '));
+    row(`${josa(vsBattle.aiModel.name, '이/가')} 찢은 메뉴`, vsBattle.ai.length ? vsBattle.ai.map(i => wall.items[i].dish).join(', ') : '없음 (남은 집 전부 추천)');
+  } else if (rcpt.mode === 'duel') {
+    row('나랑 같이 뗀 AI 1위', `${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.pct}% 일치)`);
+    row('가장 어긋난 AI', `${aiDuel.worst.name} (${aiDuel.worst.pct}%${aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳 추천` : ''})`);
+    if (rcpt.publicOut.length) row('내가 뗀 메뉴', rcpt.publicOut.slice(0, 5).map(i => wall.items[i].dish).join(', '));
+  } else if (rcpt.mode === 'group') {
+    row('우리 입맛 궁합', `${rcpt.compat.score}% (${state.people}명 참여)`);
+    if (rcpt.publicOut.length) row(`${state.people === 2 ? '둘 다' : '모두'} 뗀 메뉴`, rcpt.publicOut.slice(0, 5).map(i => wall.items[i].dish).join(', '));
+  } else if (rcpt.publicOut.length) {
+    row('내가 뗀 메뉴', rcpt.publicOut.slice(0, 5).map(i => wall.items[i].dish).join(', '));
+  }
+  const cryTxt = formatCry(rcpt.cry);
+  if (cryTxt) row('오늘 제일 많이 운 AI', cryTxt);
+  box.append(head, dl, el('p', rcpt.verdict, 'rcpt-verdict'));
+  return box;
+}
 function why(x, idx) {
   const isCafe = phase === 'cafe' && dinnerItem;
   const nodes = [];
@@ -159,24 +250,13 @@ function why(x, idx) {
       el('p', `1차 식사 · ${dinnerItem.full} (${dinnerItem.dish})`, 'c-step'),
       el('p', `2차 카페 · ${x.full}`, 'c-step now')
     );
+    const cafePeeled = cafeState ? cafeState.count.flatMap((n, i) => n > 0 ? [i] : []) : [];
+    const cafeCry = formatCry(cryAis(cafePeeled, wall.cafes ?? []));
+    if (cafeCry) tk.append(el('p', `2차에서 제일 많이 운 AI: ${cafeCry}`, 'c-cry'));
     nodes.push(tk);
   } else {
     nodes.push(el('p', x.full, 'big'));
-    if (aiDuel) {
-      const d = el('div', '', 'duel-card');
-      d.append(
-        el('p', `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.pct}% 일치)`, 'duel-best'),
-        el('p', `가장 어긋난 AI: ${aiDuel.worst.name} (${aiDuel.worst.pct}%${aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳을 추천함` : ''})`, 'duel-worst')
-      );
-      nodes.push(d);
-    } else {
-      const st = matchStats(state);
-      if (st) {
-        const who = state.people === 2 ? '둘 다' : '모두';
-        const outTxt = st.bothOut.length ? ` · ${who} 뗀 메뉴: ${st.bothOut.slice(0, 4).map(i => wall.items[i].dish).join(', ')}` : '';
-        nodes.push(el('p', `우리 입맛 궁합 ${st.score}%${outTxt}`, 'compat'));
-      }
-    }
+    nodes.push(receiptNode(idx));
   }
   const links = el('p', '', 'links'); nodes.splice(1, 0, links); // 갈 곳을 알았으면 지도부터
   if (x.ai) nodes.push(el('p', x.ai >= 6 ? 'AI 배심원 6명 만장일치!' : `AI 배심원 6명 중 ${x.ai}명 찬성!`, x.ai >= 6 ? 'ai-badge unanimous' : 'ai-badge'));
@@ -292,10 +372,12 @@ async function saveCard(x, dinner = null) {
     // 하단 AI 보증 영수증 영역
     ctx.fillStyle = '#26110d'; ctx.fillRect(0, 900, W, H - 900);
     ctx.fillStyle = '#ffd23e'; ctx.font = '400 32px "Do Hyeon", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const cryInfo = !dinner ? formatCry(cryAis(state.count.flatMap((n, i) => n > 0 ? [i] : []), wall.items)) : '';
     const badge = dinner
       ? `1차 ${dinner.full} → 2차 ${x.full} (AI ${x.ai ?? 2}/6 추천)`
-      : (aiDuel ? `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (${aiDuel.best.pct}% 일치)`
-        : (matchStats(state) ? `우리 입맛 궁합 ${matchStats(state).score}% · ${x.ai >= 6 ? 'AI 6곳 만장일치' : `AI 6곳 중 ${x.ai ?? 2}곳 추천`}` : (x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집`)));
+      : (vsBattle ? `나 vs ${vsBattle.aiModel.name} 맞찢기${cryInfo ? ` · 가장 많이 운 AI: ${cryInfo}` : ''}`
+        : (aiDuel ? `나랑 같이 뗀 AI 1위: ${aiDuel.best.name} (${wall.items.length}곳 중 ${aiDuel.best.pct}% 일치)`
+          : (matchStats(state) ? `우리 입맛 궁합 ${matchStats(state).score}% · ${x.ai >= 6 ? 'AI 6곳 만장일치' : `AI 6곳 중 ${x.ai ?? 2}곳 추천`}` : (x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집`))));
     ctx.fillText(badge, 72, 944, W - 144);
     ctx.fillStyle = '#fff'; ctx.font = '400 50px "Do Hyeon", sans-serif';
     ctx.fillText(x.full, 72, 994, W - 144);
@@ -336,8 +418,8 @@ function buttons(list) {
 }
 const withAi = m => m.name + (m.group === 'naver' ? '과' : '와'); // 네이버 탭과, Claude와
 function say(title, sub) { $('t').textContent = title; $('s').textContent = sub; }
-function go(next) { step = next; said = ''; if (next === 'turn' && phase === 'dining') aiDuel = null; draw(); scrollTo(0, 0); $('t').focus({ preventScroll: true }); }
-function reset() { phase = 'dining'; dinnerItem = null; cafeState = null; state = start(wall.items.length); off = new Set(); aiDuel = null; history.replaceState(null, '', location.pathname); go('turn'); }
+function go(next) { step = next; said = ''; if (next === 'turn' && phase === 'dining') { aiDuel = null; if (state.people > 0) vsBattle = null; } draw(); scrollTo(0, 0); $('t').focus({ preventScroll: true }); }
+function reset() { if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; } phase = 'dining'; dinnerItem = null; cafeState = null; state = start(wall.items.length); off = new Set(); aiDuel = null; vsBattle = null; history.replaceState(null, '', location.pathname); go('turn'); }
 
 async function sendCourse(cafe) {
   const url = link(), text = `오늘 ${wall.place} 풀코스 확정! 1차 ${dinnerItem.full}(${dinnerItem.dish}) → 2차 ${cafe.full}(${cafe.dish})`;
@@ -358,10 +440,21 @@ async function send() {
   } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 주소창의 주소를 보내 주세요.'; history.replaceState(null, '', '#' + pack(wall.id, state, Boolean(aiDuel))); }
   $('n').textContent = said;
 }
+function updateBattleButtons() {
+  if (!vsBattle) return;
+  const remain = wall.items.length - off.size;
+  if (vsBattle.mine.length >= vsBattle.max) {
+    buttons([[`남은 ${remain}곳 보기`, finishVsBattle], ['다시 붙이기', () => startVsBattle(vsBattle.aiKey)]]);
+  } else if (vsBattle.mine.length > 0) {
+    buttons([[`여기서 끝내기 (${remain}곳)`, finishVsBattle], ['일반 떼기', stopVsBattle]]);
+  } else {
+    buttons([['일반 떼기로 돌아가기', stopVsBattle]]);
+  }
+}
 function draw() {
   const show = step === 'turn' || step === 'end'; $('wall').hidden = !show; $('pass').hidden = show; $('n').textContent = said; $('why').hidden = true;
   $('wall').className = step === 'end' ? 'few' : (phase === 'cafe' ? 'cafes' : '');
-  drawFilters(); drawFaces();
+  drawFilters(); drawBattleBar(); drawFaces(); drawQuip();
   if (phase === 'cafe') {
     const list = curItems();
     if (step === 'turn') {
@@ -384,6 +477,17 @@ function draw() {
     return;
   }
   if (step === 'turn') {
+    if (vsBattle) {
+      say(`나 vs ${vsBattle.aiModel.name}, 3장 맞찢기`, `내가 1장 떼면 ${josa(vsBattle.aiModel.name, '이/가')} 자기 추천 아닌 집 1장을 찢어요. (각자 ${vsBattle.max}장씩)`);
+      $('wall').replaceChildren(...wall.items.map((_, i) => {
+        const b = paper(i, off.has(i));
+        if (vsBattle.ai.includes(i)) { b.classList.add('ai-torn'); b.dataset.ai = `${JURY_META[vsBattle.aiKey].short} 찢음`; }
+        return b;
+      }));
+      $('n').textContent = `싫은 종이 1장을 눌러 보세요. ${josa(vsBattle.aiModel.name, '이/가')} 바로 응수해요.`;
+      updateBattleButtons();
+      return;
+    }
     say('싫은 것만 떼세요', state.people ? `${state.people}명이 먼저 뗐어요. 뭘 뗐는지는 비밀이에요.` : `AI 6곳에 물어 두 곳 이상이 말한 ${wall.place} 맛집 ${wall.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.`);
     $('wall').replaceChildren(...wall.items.map((_, i) => paper(i, off.has(i)))); tell();
     buttons([['다 뗐어요', () => { recordHate(off); state = add(state, off); off = new Set(); go(state.people > 1 ? 'end' : 'next'); }]]);
@@ -392,19 +496,28 @@ function draw() {
     buttons(hasAis() ? [['링크 보내기', send], ['폰 넘기기', () => go('turn')], ['AI랑 같이 떼기', startAiDuel]] : [['링크 보내기', send], ['폰 넘기기', () => go('turn')]]);
   } else {
     const { items, agreed } = left(state), one = state.pick ?? (items.length === 1 ? items[0] : null), all = state.people === 2 ? '둘 다' : '모두';
-    if (one !== null) say(`오늘은 ${wall.items[one].dish}`, aiDuel ? `내 입맛은 ${withAi(aiDuel.best)} ${aiDuel.best.pct}% 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
-    else say(agreed ? `${all} 괜찮은 건 ${items.length}개` : `${all} 괜찮은 건 없네요`, agreed ? '여기서 아무거나 골라도 아무도 안 싫어해요.' : '제일 적게 떼인 것만 다시 붙였어요. AI에게 맡겨 볼까요?');
+    if (one !== null) say(`오늘은 ${wall.items[one].dish}`, vsBattle ? `나와 ${josa(vsBattle.aiModel.name, '이/가')} 찢고 남은 집이에요.` : aiDuel ? `내 입맛은 ${withAi(aiDuel.best)} ${wall.items.length}곳 중 ${aiDuel.best.pct}% 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
+    else say(vsBattle ? `맞찢기 후 남은 집 ${items.length}곳` : (agreed ? `${all} 괜찮은 건 ${items.length}개` : `${all} 괜찮은 건 없네요`), vsBattle ? '하나를 누르거나 AI 추천으로 뽑아 영수증을 받아 보세요.' : (agreed ? '여기서 아무거나 골라도 아무도 안 싫어해요.' : '제일 적게 떼인 것만 다시 붙였어요. AI에게 맡겨 볼까요?'));
     $('wall').replaceChildren(...(one !== null ? [one] : items).map(i => paper(i, false)));
     if (one !== null) { $('wall').className = 'one'; why(wall.items[one], one); $('why').hidden = false; }
     buttons(one !== null
       ? [['결과 보내기', () => { state.pick = one; send(); }], ['전단지 저장', () => saveCard(wall.items[one])], ['처음부터', reset]]
-      : [[agreed ? 'AI 추천으로 뽑기' : 'AI가 골라주기', () => { state = chooseByAi(state, wall.items); go('end'); }], ['한 명 더', () => go('turn')], ['처음부터', reset]]);
+      : [[agreed ? 'AI 추천으로 뽑기' : 'AI가 골라주기', () => { state = chooseByAi(state, wall.items); go('end'); }], ...(vsBattle ? [] : [['한 명 더', () => go('turn')]]), ['처음부터', reset]]);
   }
 }
 function tell(i = null) {
-  const x = i === null ? null : curItems()[i], n = x?.ais?.length ?? 0;
-  drawFaces(i, i !== null && off.has(i));
-  $('n').textContent = !off.size ? '싫은 게 없으면 그냥 넘겨요.' : n && off.has(i) ? `${n === 6 ? 'AI 6곳이 다' : `AI ${n}곳이`} 추천한 집이었어요.` : `${off.size}개 뗐어요. 다시 누르면 붙어요.`;
+  const x = i === null ? null : curItems()[i], peeled = i !== null && off.has(i), n = x?.ais?.length ?? 0;
+  drawFaces(i, peeled);
+  drawQuip(i, peeled);
+  if (!off.size) { $('n').textContent = '싫은 게 없으면 그냥 넘겨요.'; return; }
+  if (peeled && n) {
+    $('n').textContent = n >= 6 ? 'AI 6곳이 다 추천한 만장일치 집을 떼셨어요!'
+      : n === 5 ? 'AI 6곳 중 5곳이 추천한 집이에요.'
+      : n === 4 ? 'AI 4곳이 함께 추천한 집이었어요.'
+      : `AI ${n}곳이 추천한 집이에요.`;
+    return;
+  }
+  $('n').textContent = `${off.size}개 뗐어요. 다시 누르면 붙어요.`;
 }
 $('wall').onclick = e => {
   const b = e.target.closest('.slot'); if (!b) return; const i = Number(b.dataset.i);
@@ -412,16 +525,54 @@ $('wall').onclick = e => {
     if (phase === 'cafe') { if (cafeState.pick === null && left(cafeState).items.length > 1) { cafeState = { ...cafeState, pick: i }; go('end'); } return; }
     if (state.pick === null && left(state).items.length > 1) { state = { ...state, pick: i }; go('end'); } return;
   }
+  if (vsBattle && phase === 'dining') {
+    if (vsBattle.busy) return;
+    if (vsBattle.mine.includes(i) || vsBattle.ai.includes(i)) return;
+    if (vsBattle.mine.length >= vsBattle.max) { $('n').textContent = `이미 ${vsBattle.max}장을 다 뗐어요. 아래 버튼으로 남은 집을 보세요.`; return; }
+    vsBattle.mine.push(i); off.add(i);
+    b.setAttribute('aria-pressed', 'true');
+    tell(i); drawBattleBar(); updateBattleButtons();
+    if (vsBattle.ai.length < vsBattle.max && !vsBattle.aiDone) {
+      vsBattle.busy = true;
+      tearTimer = setTimeout(() => {
+        tearTimer = null;
+        if (!vsBattle) return;
+        const pick = pickAiTear(vsBattle.aiKey, wall.items, [...vsBattle.mine, ...vsBattle.ai]);
+        if (pick !== null) {
+          vsBattle.ai.push(pick); off.add(pick);
+          const aiBtn = $('wall').querySelector(`.slot[data-i="${pick}"]`);
+          if (aiBtn) {
+            aiBtn.classList.add('ai-torn');
+            aiBtn.dataset.ai = `${JURY_META[vsBattle.aiKey].short} 찢음`;
+            aiBtn.setAttribute('aria-pressed', 'true');
+          }
+          const t = wall.items[pick], ej = w => `'${w}'${josa(w, '을/를').slice(w.length)}`;
+          $('n').textContent = vsBattle.mine.length >= vsBattle.max
+            ? `${josa(vsBattle.aiModel.name, '이/가')} ${ej(t.dish)} 찢으며 끝! 남은 ${wall.items.length - off.size}곳을 보세요.`
+            : `${josa(vsBattle.aiModel.name, '이/가')} ${ej(t.dish)}(${t.shop}) 찢었어요! (내 ${vsBattle.mine.length}/${vsBattle.max} · AI ${vsBattle.ai.length}/${vsBattle.max})`;
+        } else {
+          vsBattle.aiDone = true;
+          $('n').textContent = `남은 집은 ${josa(vsBattle.aiModel.name, '이/가')} 전부 추천해 더 못 찢어요.`;
+        }
+        vsBattle.busy = false; drawBattleBar(); updateBattleButtons();
+      }, 320);
+    } else if (vsBattle.mine.length >= vsBattle.max) {
+      $('n').textContent = `3장 찢기 끝! 남은 ${wall.items.length - off.size}곳에서 골라 보세요.`;
+    }
+    return;
+  }
   const len = curItems().length;
   if (off.has(i)) off.delete(i); else if (off.size === len - 1) { $('n').textContent = '하나는 남겨 주세요.'; return; } else off.add(i);
   b.setAttribute('aria-pressed', off.has(i)); tell(i); drawFilters();
 };
 async function open() {
-  const got = unpack(location.hash); wall = here;
+  const got = unpack(location.hash); wall = here; vsBattle = null;
+  if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
   let slowTimer = null;
   try {
     if (got && got.wall !== here.id) {
       $('wall').hidden = $('why').hidden = $('pass').hidden = $('faces').hidden = true;
+      if ($('quip')) $('quip').hidden = true; if ($('battle-bar')) $('battle-bar').hidden = true;
       say('지난 벽을 불러오는 중이에요', '잠시만 기다려 주세요.');
       $('n').textContent = '이전 주 데이터를 가져오고 있어요.';
       slowTimer = setTimeout(() => { $('n').textContent = '응답이 평소보다 느려요. 잠시만 기다려 주세요.'; }, 2000);
@@ -438,7 +589,7 @@ async function open() {
     if (!got && location.hash.length > 1) $('n').textContent = '링크가 잘려서 새로 시작해요.';
   } catch (err) {
     clearTimeout(slowTimer);
-    wall = here; $('wall').hidden = $('why').hidden = $('faces').hidden = true; if ($('filters')) $('filters').hidden = true;
+    wall = here; vsBattle = null; $('wall').hidden = $('why').hidden = $('faces').hidden = true; if ($('filters')) $('filters').hidden = true; if ($('quip')) $('quip').hidden = true; if ($('battle-bar')) $('battle-bar').hidden = true;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const detail = offline ? '인터넷 연결이 끊겨 있어요. 연결 후 다시 눌러 주세요.'
       : err?.name === 'TimeoutError' ? '응답이 너무 오래 걸려 멈췄어요. 다시 시도해 주세요.'
