@@ -4,6 +4,7 @@ const CATS = ['korean', 'japanese', 'chinese', 'western', 'cafes'];
 const qSet = new Set();
 const pages = ['', 'insights/', ...CATS.map(c => `category/${c}/`), ...index.flatMap(r => {
   const w = JSON.parse(fs.readFileSync(new URL(`data/${r.id}.json`, import.meta.url), 'utf8'));
+  qSet.add(`places-dining--${r.slug}`);
   for (const x of [...w.items, ...(w.cafes ?? [])]) if (x.q) qSet.add(x.q);
   return [
     r.slug + '/',

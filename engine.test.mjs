@@ -71,6 +71,24 @@ test('영수증은 2인 이상일 때 둘 다 뗀 것만 공개해 개인 비밀
   assert.deepEqual(r.publicOut, [1]);
   assert.deepEqual(r.droppedUnanimous, []);
   assert.ok(!r.verdict.includes('A'));
+  // 2인 모드에서는 1번 사람만 뗀 집(0번)의 AI(gemini/google)가 cry에 노출되지 않음
+  assert.ok(!r.cry.models.some(m => m.key === 'gemini'));
   assert.equal(josa('네이버 탭', '이/가'), '네이버 탭이');
   assert.equal(josa('Claude', '이/가'), 'Claude가');
+});
+test('맞찢기 및 2차 카페 풀코스 링크가 그대로 복원된다', () => {
+  const s = { ...add(add(start(6), [0, 2]), [1, 3]), pick: 4 };
+  const vsUrl = '#' + pack('seoul-seongdong-20261220', s, { vs: { aiKey: 'claude', mine: [0, 2] } });
+  assert.deepEqual(unpack(vsUrl), { wall: 'seoul-seongdong-20261220', state: s, vs: { aiKey: 'claude', mine: [0, 2] } });
+  const courseUrl = '#' + pack('seoul-seongdong-20261220', s, { vs: { aiKey: 'gpt', mine: [0, 2] }, cafe: 3 });
+  assert.deepEqual(unpack(courseUrl), { wall: 'seoul-seongdong-20261220', state: s, vs: { aiKey: 'gpt', mine: [0, 2] }, cafe: 3 });
+  const plainCourse = '#' + pack('seoul-seongdong-20261220', s, { cafe: 1 });
+  assert.deepEqual(unpack(plainCourse), { wall: 'seoul-seongdong-20261220', state: s, cafe: 1 });
+  assert.equal(unpack('#sample.2.1000.1.vs-unknown-0'), null);
+});
+test('0개 떼고 확정하면 어색한 비문 대신 자연스러운 판결을 낸다', () => {
+  const wall = [{ dish: '국밥', shop: 'A', ai: 3, ais: ['gpt', 'claude', 'ntab'] }, { dish: '초밥', shop: 'B', ai: 3, ais: ['gpt', 'gemini', 'ntab'] }];
+  const s = { ...add(start(2), []), pick: 0 };
+  const r = receiptData({ wallItems: wall, state: s, pickIdx: 0 });
+  assert.equal(r.verdict, '아무것도 떼지 않고 바로 고른 집이에요.');
 });

@@ -26,22 +26,26 @@ export function pick(list, size = SIZE) {
   return out;
 }
 // 답에서 그 음식이 나온 한 줄을 그대로 가져옵니다. 표시 기호와 주소만 지웁니다.
-const clean = s => s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\(?\s*(https?:\/\/|www\.)\S+\s*\)?|\([a-z0-9.-]+\.(com|co\.kr|kr|net)[^)]*\)/gi, '').replace(/\*\*|`|^[\s>*#•-]+|^\d+[.)]\s*/g, '').replace(/\s*\[[\d, ]+\]/g, '').replace(/\s+/g, ' ').trim();
+const clean = s => s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\(?\s*(https?:\/\/|www\.)\S+\s*\)?|\([a-z0-9.-]+\.(com|co\.kr|kr|net)[^)]*\)/gi, '').replace(/\\([~*_`])/g, '$1').replace(/\*\*|`|^[\s>*#•-]+|^\d+[.)]\s*/g, '').replace(/\s*\[[\d, ]+\]/g, '').replace(/\s+/g, ' ').trim();
+const AI_KO = { gpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', google: '구글 AI', ntab: '네이버 탭', nbrief: '네이버 브리핑' };
+const koAi = id => AI_KO[toAiKey(id)] ?? id;
+const BAD_QUOTE = /\| | \||^\|[:：]|[:：]|^#|★|평점|\d원|₩|\d\.\d ?\(|영업 ?(중|종료)|주차|보다는|카카오맵|다이닝코드|식신|목록|고르라면|있으신가요|1인당 ?예산|선호 ?메뉴|\?$|[—–]\s*\S+(구|동|로|길)/;
+const COMPLETE = /(요|다|니다|네요|어요|아요|예요|에요|죠|음|됨|함)[.!]?$/;
 export function quote(s, place, others) {
   const re = DISH.find(d => d[0] === s.dish)[1], me = stem(s.name, place), all = [], rest = others.map(o => stem(o, place)).filter(o => o.length > 1 && !me.includes(o) && !o.includes(me));
-  for (const [ai, texts] of s.said) for (const lines of texts) for (const l of lines) if (!l.startsWith('|')) for (const p of clean(l).split(/(?<=[.!?])\s+/)) {
+  for (const [ai, texts] of s.said) for (const lines of texts) for (const l of lines) if (!l.includes('|')) for (const p of clean(l).split(/(?<=[.!?])\s+/)) {
     const head = /^([^:：]{1,40})[:：]\s*/.exec(p), t = head && (bare(head[1]).includes(me) || /^(특징|포인트|추천 ?이유|분위기|설명|추천 ?포인트)$/.test(head[1].trim())) ? p.slice(head[0].length) : p;
-    if (!re.test(t) || t.length < 12 || t.length > 90 || /[:：]|^#|★|평점|\d원|₩|\d\.\d ?\(|영업 ?(중|종료)|주차|보다는|카카오맵|다이닝코드|식신|목록|고르라면|있으신가요|\?$/.test(t) || rest.some(o => bare(t).includes(o)) || (t.match(/\(/g) ?? []).length !== (t.match(/\)/g) ?? []).length) continue;
-    all.push({ ai, t, k: (/(요|다)\.?$/.test(t) ? 0 : 60) + Math.abs(t.length - 42) });
+    if (!re.test(t) || t.length < 12 || t.length > 90 || t.includes('|') || !COMPLETE.test(t) || BAD_QUOTE.test(t) || rest.some(o => bare(t).includes(o)) || (t.match(/\(/g) ?? []).length !== (t.match(/\)/g) ?? []).length) continue;
+    all.push({ ai, t, k: Math.abs(t.length - 42) });
   }
   return all.sort((a, b) => a.k - b.k)[0] ?? null;
 }
 export function cafeQuote(s, place, others) {
   const me = stem(s.name, place), all = [], rest = others.map(o => stem(o, place)).filter(o => o.length > 1 && !me.includes(o) && !o.includes(me));
-  for (const [ai, texts] of s.said) for (const lines of texts) for (const l of lines) if (!l.startsWith('|')) for (const p of clean(l).split(/(?<=[.!?])\s+/)) {
+  for (const [ai, texts] of s.said) for (const lines of texts) for (const l of lines) if (!l.includes('|')) for (const p of clean(l).split(/(?<=[.!?])\s+/)) {
     const head = /^([^:：]{1,40})[:：]\s*/.exec(p), t = head && (bare(head[1]).includes(me) || /^(특징|포인트|추천 ?이유|분위기|설명|추천 ?포인트)$/.test(head[1].trim())) ? p.slice(head[0].length) : p;
-    if (t.length < 12 || t.length > 90 || /[:：]|^#|★|평점|\d원|₩|\d\.\d ?\(|영업 ?(중|종료)|주차|보다는|카카오맵|다이닝코드|식신|목록|고르라면|있으신가요|\?$/.test(t) || rest.some(o => bare(t).includes(o)) || (t.match(/\(/g) ?? []).length !== (t.match(/\)/g) ?? []).length) continue;
-    all.push({ ai, t, k: (/(요|다)\.?$/.test(t) ? 0 : 60) + (/(커피|라떼|디저트|베이커리|빵|케이크|뷰|분위기|인테리어|로스팅|브런치|카페|원두|시그니처)/.test(t) ? 0 : 25) + Math.abs(t.length - 42) });
+    if (t.length < 12 || t.length > 90 || t.includes('|') || !COMPLETE.test(t) || BAD_QUOTE.test(t) || rest.some(o => bare(t).includes(o)) || (t.match(/\(/g) ?? []).length !== (t.match(/\)/g) ?? []).length) continue;
+    all.push({ ai, t, k: (/(커피|라떼|디저트|베이커리|빵|케이크|뷰|분위기|인테리어|로스팅|브런치|카페|원두|시그니처)/.test(t) ? 0 : 25) + Math.abs(t.length - 42) });
   }
   return all.sort((a, b) => a.k - b.k)[0] ?? null;
 }
@@ -112,7 +116,7 @@ export function buildCafes(cafeRaw, place) {
     let sl = safeSlug(s.slug, `cafe-${idx + 1}`);
     if (used.has(sl)) sl = `${sl}-${idx + 1}`;
     used.add(sl);
-    return { slug: sl, dish: kind, ...(vibe ? { vibe } : {}), shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t } };
+    return { slug: sl, dish: kind, ...(vibe ? { vibe } : {}), shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: koAi(q.ai), text: q.t } };
   });
 }
 export const short = (name, place) => {
@@ -124,9 +128,16 @@ const safeSlug = (raw, fallback) => {
   const s = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9가-힣-]+/g, '-').replace(/^-+|-+$/g, '');
   return s || fallback;
 };
-export const dishCat = d => (/^(오마카세|초밥|돈카츠|라멘|철판요리|소바|야끼우동|우동|텐동|덮밥|회|야키토리|이자카야|일식)$/.test(d) ? 'japanese'
-  : /^(마라탕|훠궈|양꼬치|딤섬|만두|베이징덕|짬뽕|짜장면|탕수육|중화비빔밥|중국요리)$/.test(d) ? 'chinese'
-  : /^(피자|파스타|햄버거|스테이크|오므라이스|타코|커리|브런치|프랑스요리|태국요리|스페인요리|양식|빵)$/.test(d) ? 'western' : 'korean');
+export const dishCat = (d, qs = [], name = '') => {
+  if (/^(오마카세|초밥|돈카츠|라멘|철판요리|소바|우동|텐동|덮밥|회|야키토리|이자카야|일식)$/.test(d)) return 'japanese';
+  if (/^(마라탕|훠궈|양꼬치|딤섬|만두|베이징덕|짬뽕|짜장면|탕수육|중화비빔밥|중국요리|우육면|야끼우동)$/.test(d)) return 'chinese';
+  if (/^(피자|파스타|햄버거|스테이크|오므라이스|타코|커리|브런치|프랑스요리|태국요리|스페인요리|양식|빵)$/.test(d)) return 'western';
+  const hasQ = c => qs.some(q => q.includes(`-${c}--`));
+  if (/중화|반점|차이나/.test(name) || (hasQ('chinese') && !hasQ('korean'))) return 'chinese';
+  if (/가마메시|스시|히츠마부시/.test(name) || (hasQ('japanese') && !hasQ('korean'))) return 'japanese';
+  if (hasQ('western') && !hasQ('korean')) return 'western';
+  return 'korean';
+};
 const file = u => JSON.parse(fs.readFileSync(u));
 if (process.argv[1]?.endsWith('walls.mjs')) {
   const look = process.argv.slice(2), index = []; fs.mkdirSync(OUT, { recursive: true });
@@ -137,13 +148,16 @@ if (process.argv[1]?.endsWith('walls.mjs')) {
     const src = new URL(r.slug + '.json', RAW); if (look.length && !look.includes(r.slug)) continue; if (!fs.existsSync(src)) { keep(r); continue; }
     const raw = file(src), main = raw.results.find(q => q.question.slug === 'places-dining--' + r.slug) ?? raw.results[0], place = main.question.text.replace(/ 맛집.*/, ''), week = raw.results.map(q => q.week_start).sort().at(-1), S = shops(raw, place), all = pick(S.map(s => ({ ...s, say: s.dish ? quote(s, place, S.map(x => x.name)) : null }))), W = all.slice(0, all.length === SIZE ? SIZE : 9);
     const text = Object.fromEntries(raw.results.map(q => [q.question.slug, q.question.text])), names = Object.fromEntries(raw.results.flatMap(q => q.models.map(m => [m.model_id, m.name])));
-    if (look.length) { console.log(`\n== ${place} ${week} 가게 ${S.length}, 벽 ${W.length}`); for (const s of W) { const q = s.say; console.log(` ${s.dish} | ${short(s.name, place)} (${s.name}) | AI ${s.ais} | ${s.votes}/${s.said.size} | ${q ? names[q.ai] + ': ' + q.t : '인용 없음'}`); } continue; }
-    seen[r.slug] = week; if (W.length < 9) { console.log(keep(r) ? '지난 벽 유지' : '빠짐', place, W.length); continue; }
-    const prevMeta = old.find(o => o.slug === r.slug && o.week < week), prevWall = prevMeta && read(prevMeta.id + '.json', null);
-    const prevSet = prevWall ? new Set(prevWall.items.map(x => stem(x.full, place))) : null;
-    const cafeSrc = new URL(r.slug + '-cafes.json', RAW), cafes = fs.existsSync(cafeSrc) ? buildCafes(file(cafeSrc), place) : [];
+    if (look.length) { console.log(`\n== ${place} ${week} 가게 ${S.length}, 벽 ${W.length}`); for (const s of W) { const q = s.say; console.log(` ${s.dish} | ${short(s.name, place)} (${s.name}) | AI ${s.ais} | ${s.votes}/${s.said.size} | ${q ? koAi(q.ai) + ': ' + q.t : '인용 없음'}`); } continue; }
+    if (W.length < 9) { seen[r.slug] = week; console.log(keep(r) ? '지난 벽 유지' : '빠짐', place, W.length); continue; }
+    const prevMeta = old.find(o => o.slug === r.slug && o.week <= week), prevWall = prevMeta && read(prevMeta.id + '.json', null);
+    const prevSet = (prevMeta && prevMeta.week < week && prevWall) ? new Set(prevWall.items.map(x => stem(x.full, place))) : null;
+    const cafeSrc = new URL(r.slug + '-cafes.json', RAW), needCafe = r.leaves?.some(l => l.key === 'places-cafes');
+    const hasCafeRaw = fs.existsSync(cafeSrc);
+    const cafes = hasCafeRaw ? buildCafes(file(cafeSrc), place) : (prevWall?.cafes ?? []);
+    if (!needCafe || hasCafeRaw) seen[r.slug] = week;
     const usedSlugs = new Set();
-    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map((s, idx) => { const q = s.say, cat = dishCat(s.dish), at = s.qs.find(x => x.includes(`-${cat}--`)) ?? s.qs.find(x => x.startsWith('places-dining--')) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; let sl = safeSlug(s.slug, `shop-${idx + 1}`); if (usedSlugs.has(sl)) sl = `${sl}-${idx + 1}`; usedSlugs.add(sl); return { slug: sl, cat, dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: names[q.ai] ?? q.ai, text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
+    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map((s, idx) => { const q = s.say, cat = dishCat(s.dish, s.qs, s.name), at = s.qs.find(x => x.includes(`-${cat}--`)) ?? s.qs.find(x => x.startsWith('places-dining--')) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; let sl = safeSlug(s.slug, `shop-${idx + 1}`); if (usedSlugs.has(sl)) sl = `${sl}-${idx + 1}`; usedSlugs.add(sl); return { slug: sl, cat, dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: koAi(q.ai), text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
     fs.writeFileSync(new URL(id + '.json', OUT), JSON.stringify({ id, slug: r.slug, place, week, items, ...(cafes.length ? { cafes } : {}) }));
     index.push({ slug: r.slug, place, id, week, area: (r.level === 'sido' ? r : by[r.parent_id])?.name_ko ?? r.name_ko, count: S.length, size: W.length });
   }

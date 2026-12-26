@@ -6,7 +6,7 @@ const pins = JSON.parse(read('pins.json')), index = JSON.parse(read('data/index.
 const day = w => { const [y, m, d] = w.split('-'); return `${y}년 ${+m}월 ${+d}일`; }, gen = s => `https://www.genrank.com/ko-kr/q/${encodeURIComponent(s)}`;
 const TILT = [-2, 1.5, -1, 2, 1, -2, 2, -1.5, -1, 2, -2, 1];
 const ld = o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replaceAll('<', '\\u003c')}</script>\n`;
-const share = (path, title, text, slug) => `${SITE ? `<link rel="canonical" href="${SITE}${path}">\n<meta property="og:url" content="${SITE}${path}">\n<meta property="og:image" content="${SITE}/og/${slug}.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="빨간 벽에 음식 이름이 적힌 종이가 붙어 있고 한 장이 떨어진다">\n<meta name="twitter:card" content="summary_large_image">\n` : ''}<meta property="og:type" content="website">
+const share = (path, title, text, slug, alt = '빨간 벽에 음식 이름이 적힌 종이가 붙어 있고 한 장이 떨어진다') => `${SITE ? `<link rel="canonical" href="${SITE}${path}">\n<meta property="og:url" content="${SITE}${path}">\n<meta property="og:image" content="${SITE}/og/${slug}.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="${esc(alt)}">\n<meta name="twitter:card" content="summary_large_image">\n` : ''}<meta property="og:type" content="website">
 <meta property="og:site_name" content="이건 안 먹을래!">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${esc(title)}">
@@ -68,7 +68,7 @@ function insightsPage(nat, week) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(p, t, desc, 'insights')}${ld({ '@type': 'Report', name: t, url: SITE + p, description: desc, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+${share(p, t, desc, 'insights', '전국 56개 상권 6대 AI 입맛 비교 리포트 요약 카드')}${ld({ '@type': 'Report', name: t, url: SITE + p, description: desc, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -83,11 +83,11 @@ ${share(p, t, desc, 'insights')}${ld({ '@type': 'Report', name: t, url: SITE + p
     <div><dt>연동된 2차 카페 코스</dt><dd>${nat.totalCafes}곳 (56개 상권)</dd></div>
   </dl>
   <h2>네이버 AI vs 글로벌 AI 의견이 가장 갈리는 동네 TOP 5</h2>
-  <ul class="brief-shops">${nat.topSplit.map(x => { const mq = x.w.items.find(s => s.q === 'places-dining--' + x.w.slug)?.q ?? x.w.items[0].q; return `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>네이버 AI만 추천한 집 ${x.an.naverOnly.length}곳${x.an.naverOnly.length ? `(${esc(x.an.naverOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''} · 글로벌 AI만 추천한 집 ${x.an.globalOnly.length}곳${x.an.globalOnly.length ? `(${esc(x.an.globalOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''}</p><p class="mini-src"><a href="/q/${mq}/">질문별 결과 보기</a> · <a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`; }).join('')}</ul>
+  <ul class="brief-shops">${nat.topSplit.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>네이버 AI만 추천한 집 ${x.an.naverOnly.length}곳${x.an.naverOnly.length ? `(${esc(x.an.naverOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''} · 글로벌 AI만 추천한 집 ${x.an.globalOnly.length}곳${x.an.globalOnly.length ? `(${esc(x.an.globalOnly.slice(0, 2).map(s => s.shop).join(', '))})` : ''}</p><p class="mini-src"><a href="/q/places-dining--${x.w.slug}/">질문별 결과 보기</a> · <a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문 (${day(x.w.week)} 주)</a></p></li>`).join('')}</ul>
   <h2>네이버 AI vs 글로벌 AI 의견이 가장 일치하는 동네 TOP 5</h2>
-  <ul class="brief-shops">${nat.topAgree.map(x => { const mq = x.w.items.find(s => s.q === 'places-dining--' + x.w.slug)?.q ?? x.w.items[0].q; return `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>${x.an.unanimous.length ? `6대 AI 만장일치: ${esc(x.an.unanimous.map(s => `${s.shop}(${s.dish})`).join(', '))}` : `최다 합의: ${esc(x.w.items[0].shop)}(${esc(x.w.items[0].dish)})`}</p><p class="mini-src"><a href="/q/${mq}/">질문별 결과 보기</a> · <a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문</a></p></li>`; }).join('')}</ul>
+  <ul class="brief-shops">${nat.topAgree.map(x => `<li><a href="/${x.w.slug}/"><strong>${esc(x.w.place)} (${esc(x.r.area)})</strong></a> <span>일치율 ${x.an.overlapPct}% (${x.an.both.length}/${x.an.total})</span><p>${x.an.unanimous.length ? `6대 AI 만장일치: ${esc(x.an.unanimous.map(s => `${s.shop}(${s.dish})`).join(', '))}` : `최다 합의: ${esc(x.w.items[0].shop)}(${esc(x.w.items[0].dish)})`}</p><p class="mini-src"><a href="/q/places-dining--${x.w.slug}/">질문별 결과 보기</a> · <a href="${gen('places-dining--' + x.w.slug)}" target="_blank" rel="noopener">출처: GenRank.com ${esc(x.w.place)} 원본 질문 (${day(x.w.week)} 주)</a></p></li>`).join('')}</ul>
   <h2>메뉴별 추천 격차 — 모델당 평균 추천률 비교 (${day(week)} 주 · 전국 6곳 이상 등장 메뉴)</h2>
-  <p class="src">네이버 AI(2개 모델)와 글로벌 AI(4개 모델)의 모델 수 차이를 보정해 각 그룹의 1개 모델당 평균 추천률로 비교했습니다. 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></p>
+  <p class="src">네이버 AI(2개 모델)와 글로벌 AI(4개 모델)의 모델 수 차이를 보정해 각 그룹의 1개 모델당 평균 추천률로 비교했습니다. 벽보 자체가 2개 이상 AI 합의 식당으로 구성되므로 두 그룹의 모델 수 차이(2 vs 4)에 따른 표본 조건을 함께 참고해 주세요. 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></p>
   <div class="split-two">
     <div><h3>네이버 AI 모델이 더 자주 꼽는 메뉴 TOP 5</h3><ul class="brief-models">${nat.naverFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>네이버 ${d.nPct}% vs 글로벌 ${d.gPct}%</strong></li>`).join('')}</ul></div>
     <div><h3>글로벌 AI 모델이 더 자주 꼽는 메뉴 TOP 5</h3><ul class="brief-models">${nat.globalFav.map(d => `<li><span>${esc(d.dish)} (${d.total}곳)</span><strong>글로벌 ${d.gPct}% vs 네이버 ${d.nPct}%</strong></li>`).join('')}</ul></div>
@@ -124,7 +124,7 @@ function categoryPage(cat, allWalls, week) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(p, t, desc, `category-${cat.slug}`)}${ld({ '@type': 'ItemList', name: t, url: SITE + p, numberOfItems: rows.length, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+${share(p, t, desc, `category-${cat.slug}`, `전국 ${cat.label} AI 추천 모아보기 카드`)}${ld({ '@type': 'ItemList', name: t, url: SITE + p, numberOfItems: rows.length, isBasedOn: SOURCE })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -154,7 +154,7 @@ function page(w, home, meta, nat, wallQs) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이건 안 먹을래!', url: SITE + path, description: desc, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', operatingSystem: '모든 브라우저', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isBasedOn: SOURCE, areaServed: w.place })}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c9372c'/%3E%3Cpath d='M9 6h14v20H9z' fill='%23fffdf6'/%3E%3Cpath d='M12 3h8v6h-8z' fill='%23ffd23e'/%3E%3C/svg%3E">
+${share(path, title, desc, home ? 'home' : w.slug, home ? '전국 56개 상권 AI 6곳 추천 맛집과 2차 카페 소거 벽보 안내 카드' : `${w.place} 빨간 벽보에 음식 이름이 적힌 종이가 붙어 있고 한 장이 떨어진다`)}${ld({ '@type': 'WebApplication', name: '이건 안 먹을래!', url: SITE + path, description: desc, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', operatingSystem: '모든 브라우저', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isBasedOn: SOURCE, areaServed: w.place })}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c9372c'/%3E%3Cpath d='M9 6h14v20H9z' fill='%23fffdf6'/%3E%3Cpath d='M12 3h8v6h-8z' fill='%23ffd23e'/%3E%3C/svg%3E">
 <link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/leaflet/leaflet.css">
 <link rel="stylesheet" href="/style.css">
@@ -162,7 +162,8 @@ ${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이�
 <body>
 <div id="app">
   <header><div class="top"><h1 id="t" tabindex="-1">싫은 것만 떼세요</h1><button class="place" id="place" aria-haspopup="dialog" aria-label="동네 바꾸기, 지금 ${esc(w.place)}">${esc(w.place)}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 5 5"/></svg></button></div><p id="s">AI 6곳에 물어 두 곳 이상이 말한 ${esc(w.place)} 맛집 ${w.items.length}곳, 싫은 것만 떼면 남는 집으로 정해져요.</p><p class="src-bar">출처: <a href="${gen(qMain)}" target="_blank" rel="noopener">GenRank.com</a> · ${day(w.week)} 주 · <a href="#brief">AI 입맛 비교 ↓</a></p><div id="filters" class="filters" role="group" aria-label="AI 추천으로 한 번에 떼기" hidden></div><div id="battle-bar" class="battle-bar" hidden></div></header>
-  <main><div id="quip" class="quip" aria-live="polite" hidden></div><div id="wall" role="group" aria-label="${esc(w.place)} 가게">${w.items.map((x, i) => `<button class="slot" data-i="${i}" data-n="${esc(x.dish)}" style="--r:${TILT[i]}deg" aria-pressed="false" aria-label="${esc(`${x.dish}, ${x.shop} 떼기`)}"><b${x.shop.length >= 6 ? ' class="long-shop"' : ''} aria-hidden="true"><i${x.dish.length > 3 ? ` class="${x.dish.length > 4 ? 'l5' : 'l4'}"` : ''}>${esc(x.dish)}</i><small>${esc(x.shop)}</small>${x.isNew ? '<em class="stamp new">NEW</em>' : (x.ai >= 6 ? '<em class="stamp">6/6</em>' : '')}</b></button>`).join('')}</div>
+  <main><div id="wall" role="group" aria-label="${esc(w.place)} 가게">${w.items.map((x, i) => `<button class="slot" data-i="${i}" data-n="${esc(x.dish)}" style="--r:${TILT[i]}deg" aria-pressed="false" aria-label="${esc(`${x.dish}, ${x.shop} 떼기`)}"><b${x.shop.length >= 6 ? ' class="long-shop"' : ''} aria-hidden="true"><i${x.dish.length > 3 ? ` class="${x.dish.length > 4 ? 'l5' : 'l4'}"` : ''}>${esc(x.dish)}</i><small>${esc(x.shop)}</small>${x.isNew ? '<em class="stamp new">NEW</em>' : (x.ai >= 6 ? '<em class="stamp">6/6</em>' : '')}</b></button>`).join('')}</div>
+  <div id="quip" class="quip" aria-live="polite" hidden></div>
   <div id="pass" hidden><svg viewBox="0 0 230 190" aria-hidden="true"><rect x="78" y="8" width="74" height="142" rx="12" fill="#26110d"/><rect x="85" y="20" width="60" height="112" fill="#fffdf6"/><path d="M95 76h34m-13-14 15 14-15 14" fill="none" stroke="#c9372c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 118q38-14 70-4l16 6q9 6 2 14-6 6-16 3l-14-3 28 20q9 9 1 16-7 5-15 0L36 154 0 164z" fill="#ffd9bd"/><path d="M230 78q-34-16-66-6l-18 7q-9 6-3 14 6 6 16 3l16-3-30 18q-9 9-2 16 7 6 16 0l36-20 35 8z" fill="#f0b48d"/></svg><div class="pass-card"><p>링크를 보내거나 폰을 넘기면, 상대가 같은 벽에서 이어서 떼고 둘 다 괜찮은 집만 남아요.</p><p class="pass-steps">1. 내가 싫은 것 떼기 → 2. 상대가 이어서 떼기 → 3. 남은 집 확정</p></div></div>
   <div id="why" hidden></div></main>
   <footer><div class="solo"><div class="now"><span id="faces" aria-hidden="true"></span><p id="n" aria-live="polite">싫은 게 없으면 그냥 넘겨요.</p></div><span class="btns"><button class="go sub" id="b3" hidden></button><button class="go sub" id="b2" hidden></button><button class="go" id="b1">다 뗐어요</button></span></div></footer>
@@ -201,7 +202,9 @@ ${share(path, title, desc, w.slug)}${ld({ '@type': 'WebApplication', name: '이�
 }
 function shopPage(w, x, i, isCafe = false) {
   const kind = isCafe ? 'cafe' : 'shop', sl = x.slug ?? `${kind}-${i + 1}`, p = `/${w.slug}/${kind}/${sl}/`;
-  const t = isCafe ? `${w.place} ${x.dish} 카페 ${x.full} | 이건 안 먹을래!` : `${w.place} ${x.dish} 맛집 ${x.full} | 이건 안 먹을래!`;
+  const startsCafe = /^카페/.test(x.full);
+  const cafeLabel = startsCafe ? x.dish.replace(/\s*카페$/, '').trim() : (x.dish.includes('카페') ? x.dish : `${x.dish} 카페`);
+  const t = isCafe ? `${w.place}${cafeLabel ? ' ' + cafeLabel : ''} ${x.full} | 이건 안 먹을래!` : `${w.place} ${x.dish} 맛집 ${x.full} | 이건 안 먹을래!`;
   const desc = isCafe
     ? `${w.place} 2차 카페 ${x.full}(${x.dish}): GenRank 6대 AI 중 ${x.ai}곳 추천.${x.vibe ? ` ${x.vibe}.` : ''} ${x.say ? x.say.text : ''}`.trim()
     : `${w.place} ${x.full}(${x.dish}): GenRank 6대 AI 중 ${x.ai}곳 추천. ${x.say ? x.say.text : ''}`.trim();
@@ -209,6 +212,8 @@ function shopPage(w, x, i, isCafe = false) {
   const schema = isCafe
     ? { '@type': 'CafeOrCoffeeShop', name: x.full, url: SITE + p, address: { '@type': 'PostalAddress', addressLocality: w.place, addressCountry: 'KR' }, isBasedOn: SOURCE }
     : { '@type': 'Restaurant', name: x.full, servesCuisine: x.dish, url: SITE + p, address: { '@type': 'PostalAddress', addressLocality: w.place, addressCountry: 'KR' }, isBasedOn: SOURCE };
+  const ogSlug = isCafe ? 'category-cafes' : w.slug;
+  const ogAlt = isCafe ? `${w.place} 2차 카페 ${x.full} AI 추천 상세 카드` : `${w.place} ${x.dish} 맛집 ${x.full} AI 추천 상세 카드`;
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -216,7 +221,7 @@ function shopPage(w, x, i, isCafe = false) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(p, t, desc, w.slug)}${ld(schema)}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+${share(p, t, desc, ogSlug, ogAlt)}${ld(schema)}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -240,6 +245,7 @@ function questionPage(entry, otherQs) {
   const t = `${ask} — AI 6곳 추천 결과 | 이건 안 먹을래!`;
   const desc = `“${ask}” 질문에 GenRank 6대 AI가 추천한 ${w.place} ${cafes.length && !shops.length ? '카페' : '가게'} ${all.length}곳(${all.slice(0, 4).map(x => x.full).join(', ')})과 AI별 추천 현황(${day(w.week)} 주).`;
   const byModel = AI_INFO.map(m => ({ ...m, count: all.filter(x => (x.ais ?? []).includes(m.key)).length })).sort((a, b) => b.count - a.count);
+  const isCafeQ = cafes.length > 0 && shops.length === 0;
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -247,7 +253,7 @@ function questionPage(entry, otherQs) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}">
-${share(p, t, desc, w.slug)}${ld({ '@type': 'ItemList', name: ask, url: SITE + p, numberOfItems: all.length, isBasedOn: SOURCE, itemListElement: all.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.full, url: SITE + x.href })) })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+${share(p, t, desc, isCafeQ ? 'category-cafes' : w.slug, `${ask} GenRank 6대 AI 추천 결과 요약 카드`)}${ld({ '@type': 'ItemList', name: ask, url: SITE + p, numberOfItems: all.length, isBasedOn: SOURCE, itemListElement: all.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.full, url: SITE + x.href })) })}<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -313,6 +319,12 @@ for (const { r, w } of allWalls) {
   };
   w.items.forEach((x, i) => { const e = touch(x.q, x.ask); if (e) e.shops.push({ ...x, slug: x.slug ?? `shop-${i + 1}` }); });
   (w.cafes ?? []).forEach((c, i) => { const e = touch(c.q, c.ask); if (e) e.cafes.push({ ...c, slug: c.slug ?? `cafe-${i + 1}` }); });
+  // 56개 모든 상권의 대표 맛집 질문(/q/places-dining--{slug}/)이 빠짐없이 열리도록 보장
+  const mainQ = `places-dining--${w.slug}`;
+  if (!qMap.has(mainQ)) {
+    const e = touch(mainQ, `${w.place} 맛집 추천해 줘`);
+    w.items.forEach((x, i) => e.shops.push({ ...x, slug: x.slug ?? `shop-${i + 1}` }));
+  }
   qByWall.set(w.slug, list);
 }
 const insHtml = insightsPage(nat, homeWeek); letters += insHtml;
@@ -354,7 +366,7 @@ letters += places; fs.writeFileSync(here('site/places.json'), places);
 const LEAF = import.meta.resolve('leaflet/dist/leaflet.js'); fs.mkdirSync(here('site/leaflet/')); for (const f of ['leaflet.js', 'leaflet.css']) fs.copyFileSync(new URL(f, LEAF), here('site/leaflet/' + f)); fs.copyFileSync(new URL('../LICENSE', LEAF), here('site/leaflet/LICENSE.txt'));
 for (const f of ['app.js', 'engine.js', 'find.js', 'map.js', 'style.css']) { const t = read(f); letters += t; fs.writeFileSync(here('site/' + f), t); }
 fs.mkdirSync(here('site/og/')); for (const r of index) fs.copyFileSync(here(`og/${r.slug}.png`), here(`site/og/${r.slug}.png`));
-for (const extra of ['insights', ...CATS.map(c => `category-${c.slug}`)]) {
+for (const extra of ['home', 'insights', ...CATS.map(c => `category-${c.slug}`)]) {
   const src = here(`og/${extra}.png`);
   fs.copyFileSync(fs.existsSync(src) ? src : here(`og/${HOME}.png`), here(`site/og/${extra}.png`));
 }

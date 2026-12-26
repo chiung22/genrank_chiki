@@ -26,15 +26,19 @@ let bad = 0;
 for (const r of todo) {
   const file = new URL(r.slug + '.json', RAW), cafeFile = new URL(r.slug + '-cafes.json', RAW);
   try {
+    let diningBody = null, cafeBody = null;
     if (!cafesOnly) {
       const q = (await get(`/categories/places-dining/questions?language=ko&limit=200&region_id=${r.slug}`)).body.questions.filter(q => q.status === 'active' && q.region_id);
       const { body, rest } = await get(`/questions/results?language=ko&region_id=${r.slug}&slugs=${q.map(q => q.slug).join(',')}`);
-      fs.writeFileSync(file, JSON.stringify(body)); console.log(r.slug, '식당 질문', body.results.length, '남은 조회', rest);
+      diningBody = body; console.log(r.slug, '식당 질문', body.results.length, '남은 조회', rest);
     }
     if (r.leaves.some(l => l.key === 'places-cafes')) {
       const { body: cbody, rest: crest } = await get(`/questions/results?language=ko&region_id=${r.slug}&slugs=places-cafes--${r.slug}`);
-      fs.writeFileSync(cafeFile, JSON.stringify(cbody)); console.log(r.slug, '카페 질문', cbody.results.length, '남은 조회', crest);
+      cafeBody = cbody; console.log(r.slug, '카페 질문', cbody.results.length, '남은 조회', crest);
     }
+    // 식당과 카페를 모두 받은 뒤에만 디스크에 기록해 카페 증발을 방지합니다.
+    if (diningBody) fs.writeFileSync(file, JSON.stringify(diningBody));
+    if (cafeBody) fs.writeFileSync(cafeFile, JSON.stringify(cafeBody));
   } catch (e) { bad++; console.log(r.slug, '실패', e.message); if (/한도/.test(e.message)) break; }
 }
 console.log('이번 주', week, '받을 곳', todo.length, '실패', bad); if (bad && bad === todo.length) process.exit(1);

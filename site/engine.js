@@ -51,7 +51,7 @@ export function matchAis(offSet, wallItems) {
       if (rec) { totalRec++; if (peeled) killedRec++; else keptRec++; }
       if ((rec && !peeled) || (!rec && peeled)) agree++;
     });
-    return { ...m, pct: Math.round((agree / total) * 100), killedRec, keptRec, totalRec };
+    return { ...m, agree, total, pct: Math.round((agree / total) * 100), killedRec, keptRec, totalRec };
   }).sort((a, b) => b.pct - a.pct || b.keptRec - a.keptRec);
   const best = scores[0], worst = scores[scores.length - 1];
   const kept = wallItems.map((_, i) => i).filter(i => !off.has(i));
@@ -106,10 +106,12 @@ export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle
   const mode = vsBattle ? 'battle' : aiDuel ? 'duel' : state.people >= 2 ? 'group' : 'solo';
   const compat = mode === 'group' ? matchStats(state) : null;
   const publicOut = mode === 'group' ? (compat?.bothOut ?? []) : anyPeeled;
-  const cry = cryAis(anyPeeled, wallItems);
-  // 실제 6/6 만장일치 집 탈락 여부(2인 이상에서는 모두가 뗀 경우에만 공개해 비밀 유지)
+  // 2인 이상에서는 개인 비밀을 간접 노출하지 않도록 모두 함께 뗀 집(publicOut) 기준으로만 운 AI를 집계한다.
+  const cry = cryAis(mode === 'group' ? publicOut : anyPeeled, wallItems);
   const droppedUnanimous = publicOut.filter(i => (wallItems[i]?.ai ?? 0) >= 6);
-  let verdict = `${total}곳 중 ${anyPeeled.length}곳이 떨어지고 살아남은 집이에요.`;
+  let verdict = anyPeeled.length === 0
+    ? '아무것도 떼지 않고 바로 고른 집이에요.'
+    : `${total}곳 중 ${anyPeeled.length}곳이 떨어지고 살아남은 집이에요.`;
   if ((pickItem?.ai ?? 0) >= 6) {
     verdict = 'AI 6곳 만장일치 집이 끝까지 살아남았어요.';
   } else if (droppedUnanimous.length) {
@@ -127,15 +129,33 @@ export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle
   return { mode, total, peeledCount: anyPeeled.length, publicOut, compat, cry, droppedUnanimous, verdict };
 }
 
-// 링크: #벽이름.사람수.떼인수들.뽑힌번호[.ai]   예) #sample.1.010000000100.
-export const pack = (wall, s, duel = false) => `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}${duel ? '.ai' : ''}`;
+// 링크: #벽이름.사람수.떼인수들.뽑힌번호[.ai | .vs-모델-내인덱스들][.c카페번호]
+const VALID_AI = new Set(AI_MODELS.map(m => m.key));
+export function pack(wall, s, opts = false) {
+  let base = `${wall}.${s.people}.${s.count.join('')}.${s.pick ?? ''}`;
+  if (opts === true || opts?.duel) base += '.ai';
+  else if (opts?.vs?.aiKey && VALID_AI.has(opts.vs.aiKey)) {
+    const mineCode = (opts.vs.mine ?? []).map(i => i.toString(36)).join('');
+    base += `.vs-${opts.vs.aiKey}-${mineCode}`;
+  }
+  if (typeof opts?.cafe === 'number' && opts.cafe >= 0) base += `.c${opts.cafe}`;
+  return base;
+}
 
 export function unpack(text) {
-  const m = /^#?([a-z0-9-]{1,60})\.([1-9])\.(\d{2,40})\.(\d{0,2})(\.ai)?$/.exec(text || '');
+  const m = /^#?([a-z0-9-]{1,60})\.([1-9])\.(\d{2,40})\.(\d{0,2})(?:\.(ai)|\.vs-([a-z]{2,10})-([0-9a-z]{0,12}))?(?:\.c(\d{1,2}))?$/.exec(text || '');
   if (!m) return null;
   const people = Number(m[2]), count = [...m[3]].map(Number), pick = m[4] === '' ? null : Number(m[4]);
   if (count.some(n => n > people)) return null;
   const state = { people, count, pick };
   if (pick !== null && !left(state).items.includes(pick)) return null;
-  return m[5] ? { wall: m[1], state, duel: true } : { wall: m[1], state };
+  const out = { wall: m[1], state };
+  if (m[5]) out.duel = true;
+  if (m[6]) {
+    if (!VALID_AI.has(m[6])) return null;
+    const mine = [...m[7]].map(ch => parseInt(ch, 36)).filter(i => i >= 0 && i < count.length);
+    out.vs = { aiKey: m[6], mine };
+  }
+  if (m[8] !== undefined) out.cafe = Number(m[8]);
+  return out;
 }
