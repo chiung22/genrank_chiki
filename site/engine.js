@@ -58,7 +58,7 @@ export function matchAis(offSet, wallItems) {
   const bestKept = kept.filter(i => (wallItems[i].ais ?? []).includes(best.key));
   const pool = bestKept.length ? bestKept : kept;
   const pick = pool.sort((a, b) => (wallItems[b].ai ?? 0) - (wallItems[a].ai ?? 0))[0] ?? 0;
-  return { best, worst, scores, pick };
+  return { best, worst, bests: scores.filter(s => s.agree === best.agree), worsts: scores.filter(s => s.agree === worst.agree), scores, pick };
 }
 
 // 떼어진 집들을 추천했던 AI 중 가장 많이 탈락한 AI를 찾는다(동점이면 모두 반환).

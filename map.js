@@ -13,7 +13,8 @@ const script = src => new Promise((ok, no) => { const s = document.createElement
 function tidy() {
   const kept = [];
   for (const p of pins) { const e = p.getElement(); if (!e) continue; e.classList.remove('dot'); }
-  for (const p of pins) { const e = p.getElement(); if (!e) continue; const a = e.firstChild.getBoundingClientRect(), hit = kept.some(b => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 3 && b.top < a.bottom + 3); if (hit) e.classList.add('dot'); else kept.push(a); }
+  const edge = $('map').getBoundingClientRect(); // 가장자리에서 잘릴 이름표는 점으로 둔다
+  for (const p of pins) { const e = p.getElement(); if (!e) continue; const a = e.firstChild.getBoundingClientRect(), hit = kept.some(b => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 3 && b.top < a.bottom + 3) || (p !== pins[0] && (a.left < edge.left || a.right > edge.right || a.top < edge.top || a.bottom > edge.bottom - 20)); if (hit) e.classList.add('dot'); else kept.push(a); }
 }
 async function draw() {
   const now = data.walls.find(w => w.slug === box.dataset.slug), mapEl = $('map');
@@ -25,7 +26,7 @@ async function draw() {
   const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   tiles.once('load', done); tiles.on('tileerror', () => { done(); if (!$('msg').textContent) $('msg').textContent = '지도 그림 일부를 못 불러왔어요. 동네 이름 검색은 바로 됩니다.'; }); setTimeout(done, 3500);
   pins = [now, ...data.walls.filter(w => w !== now)].map(w => { const e = document.createElement('span'); e.textContent = w.place; const p = L.marker(w.at, { icon: L.divIcon({ className: 'pin' + (w === now ? ' now' : ''), html: e, iconSize: [0, 0] }), title: w.place, alt: w.place, riseOnHover: true }).addTo(map); p.on('click', () => p.getElement().classList.contains('dot') && map.getZoom() < 12 ? map.setView(w.at, map.getZoom() + 2) : go(w.slug)); return p; });
-  map.on('zoomend', tidy); tidy();
+  map.on('moveend', tidy); tidy();
 }
 async function open() {
   box.showModal(); $('msg').textContent = data ? '' : '동네 목록을 불러오는 중이에요.';

@@ -120,3 +120,10 @@ test('같은 주에 가게 순서가 바뀌면 새 번호를 써서 보낸 링�
 test('벽마다 번호가 파일과 같고 올린 사이트에 있다', () => {
   for (const r of JSON.parse(fs.readFileSync(new URL('data/index.json', import.meta.url)))) for (const d of ['data/', 'site/data/']) assert.equal(JSON.parse(fs.readFileSync(new URL(d + r.id + '.json', import.meta.url))).id, r.id);
 });
+
+test('잘 맞은 AI와 어긋난 AI가 동점이면 모두 알려 준다', () => {
+  const wall = [{ ais: ['gpt', 'claude'] }, { ais: ['gpt', 'claude'] }, { ais: ['gemini'] }];
+  const res = matchAis([2], wall);
+  assert.deepEqual(res.bests.map(m => m.key).sort(), ['claude', 'gpt']);
+  assert.deepEqual(res.worsts.map(m => m.key), ['gemini']);
+});

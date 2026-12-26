@@ -49,8 +49,7 @@ function nationalReport(allWalls) {
   }
   const dishes = [...dishStats.values()].filter(d => d.total >= 6).map(d => ({
     ...d, nPct: Math.round((d.nSum / d.total) * 100), gPct: Math.round((d.gSum / d.total) * 100),
-    diff: Math.round(((d.nSum - d.gSum) / d.total) * 100),
-  }));
+  })).map(d => ({ ...d, diff: d.nPct - d.gPct })); // 화면에 적는 두 숫자의 차이로 줄을 세운다
   const naverFav = [...dishes].sort((a, b) => b.diff - a.diff || b.nPct - a.nPct || b.total - a.total).slice(0, 5);
   const globalFav = [...dishes].sort((a, b) => a.diff - b.diff || b.gPct - a.gPct || b.total - a.total).slice(0, 5);
   const totalShops = rows.reduce((s, x) => s + x.w.items.length, 0);
