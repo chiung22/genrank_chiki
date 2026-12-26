@@ -111,12 +111,12 @@ function drawQuip(i = null, peeled = false) {
 function aiNotRecCount(aiKey) {
   return wall.items.filter(x => !(x.ais ?? []).includes(aiKey)).length;
 }
-// 추천이 반쯤 갈리는 AI라야 복수와 같은 편이 섞인다
+// 추천이 반쯤 갈리는 AI라야 뗄 집도 남길 집도 있다
 function defaultFoe() {
   const counts = AI_MODELS.map(m => ({ ...m, cnt: aiNotRecCount(m.key) }));
   return counts.filter(m => m.cnt >= 3).sort((a, b) => Math.abs(a.cnt - 6) - Math.abs(b.cnt - 6))[0] ?? counts.sort((a, b) => b.cnt - a.cnt)[0];
 }
-// 첫 화면: 맞찢기 상대가 될 AI가 자기가 추천한 집을 실제 문장으로 먼저 말한다
+// 첫 화면: 같이 뗄 AI가 자기가 추천한 집을 실제 문장으로 먼저 말한다
 let dared = null;
 function dare() {
   if (vsBattle || phase !== 'dining' || step !== 'turn' || state.people || !hasAis()) return false;
@@ -125,7 +125,7 @@ function dare() {
   dared = t?.m.key ?? null; if (!t) return false;
   bubble(t.m.key, t.m.name, `“${t.x.say.text}”`);
   $('wall').querySelector(`.slot[data-i="${t.i}"]`)?.classList.add('dare');
-  $('n').textContent = '한 장 떼 보세요. AI가 바로 받아쳐요.';
+  $('n').textContent = '한 장 떼 보세요. AI도 하나 떼요.';
   return true;
 }
 function startVsBattle(preferredKey = null, seed = null) {
@@ -133,10 +133,10 @@ function startVsBattle(preferredKey = null, seed = null) {
   const counts = AI_MODELS.map(m => ({ ...m, cnt: aiNotRecCount(m.key) }));
   let picked = preferredKey ? counts.find(m => m.key === preferredKey && m.cnt > 0) : null;
   if (!picked) picked = counts.find(m => m.key === dared && m.cnt >= 3) ?? defaultFoe();
-  if (!picked || picked.cnt === 0) { $('n').textContent = '이 벽은 모든 AI가 추천해 맞찢기를 할 수 없어요.'; return; }
+  if (!picked || picked.cnt === 0) { $('n').textContent = '모든 AI가 다 추천한 벽이라 AI가 뗄 종이가 없어요.'; return; }
   off = new Set(); aiDuel = null;
   vsBattle = { aiKey: picked.key, aiModel: picked, mine: [], ai: [], max: 3, aiMax: Math.min(3, picked.cnt), busy: false, aiDone: false };
-  if (seed) { vsBattle.mine = [seed.mine]; vsBattle.ai = [seed.pick]; off = new Set([seed.mine, seed.pick]); } // 받아친 한 장에서 이어 간다
+  if (seed) { vsBattle.mine = [seed.mine]; vsBattle.ai = [seed.pick]; off = new Set([seed.mine, seed.pick]); } // AI가 뗀 한 장에서 이어 간다
   draw();
 }
 function stopVsBattle() {
@@ -145,7 +145,7 @@ function stopVsBattle() {
 }
 function finishVsBattle() {
   if (!vsBattle) return;
-  if (vsBattle.busy) aiTear(); // AI가 고르는 중에 끝내도 마지막 한 장은 찢는다
+  if (vsBattle.busy) aiTear(); // AI가 고르는 중에 끝내도 마지막 한 장은 뗀다
   recordHate(new Set(vsBattle.mine));
   state = add(add(start(wall.items.length), vsBattle.mine), vsBattle.ai);
   off = new Set();
@@ -157,8 +157,8 @@ function drawBattleBar() {
   if (!on) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   if (!box.firstChild) { // 고르는 칸을 매번 새로 만들면 초점을 잃으므로 한 번만 만든다
-    const who = el('select', '', 'battle-who'), quit = el('button', '그만', 'battle-quit'); who.setAttribute('aria-label', '맞찢기 상대 AI');
-    AI_MODELS.forEach(m => { const cnt = aiNotRecCount(m.key), o = el('option', cnt ? m.name : `${m.name} (전부 추천해서 못 찢음)`); o.value = m.key; o.disabled = cnt === 0; who.append(o); });
+    const who = el('select', '', 'battle-who'), quit = el('button', '그만', 'battle-quit'); who.setAttribute('aria-label', '같이 뗄 AI');
+    AI_MODELS.forEach(m => { const cnt = aiNotRecCount(m.key), o = el('option', cnt ? m.name : `${m.name} (전부 추천해서 뗄 게 없음)`); o.value = m.key; o.disabled = cnt === 0; who.append(o); });
     who.onchange = () => startVsBattle(who.value); quit.type = 'button'; quit.onclick = stopVsBattle;
     box.append(el('span', '', 'battle-score'), who, el('span', '', 'battle-score'), quit);
   }
@@ -170,7 +170,7 @@ function drawFilters() {
   if (step !== 'turn' || !hasAis() || vsBattle) { box.hidden = true; return; }
   box.hidden = false;
   const kids = [], btn = (text, cls, fn) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
-  if (phase === 'dining' && state.people === 0 && AI_MODELS.some(m => aiNotRecCount(m.key) > 0)) kids.push(btn(jab ? '이어서 맞찢기' : 'AI와 맞찢기', 'tape', () => jab ? startVsBattle(jab.key, jab) : startVsBattle()));
+  if (phase === 'dining' && state.people === 0 && AI_MODELS.some(m => aiNotRecCount(m.key) > 0)) kids.push(btn(jab ? '같이 더 떼기' : 'AI랑 같이 떼기', 'tape', () => jab ? startVsBattle(jab.key, jab) : startVsBattle()));
   const more = el('details', '', 'more'), menu = el('div', '', 'more-list');
   menu.append(btn('네이버 AI 추천만 남기기', '', () => peelByGroup('naver', '네이버 AI')), btn('글로벌 AI 추천만 남기기', '', () => peelByGroup('global', '글로벌 AI')));
   if (phase === 'dining') {
@@ -226,9 +226,9 @@ function drawFaces(i = null, peeled = true, foe = null) {
   const box = $('faces'); if (!box) return; box.hidden = step !== 'turn' || !hasAis(); if (box.hidden) return;
   const picked = i === null ? [] : curItems()[i].ais ?? [], side = vsBattle ? [] : (mySide([...off], curItems())?.models ?? []).map(m => m.key);
   box.replaceChildren(...AI_MODELS.map(m => {
-    const mine = picked.includes(m.key), sad = mine && peeled, mad = foe?.key === m.key && foe.mad, f = el('span', '', [mine ? (sad ? 'sad' : 'glad') : mad ? 'sad' : foe?.key === m.key ? 'glad' : '', side.includes(m.key) ? 'side' : ''].join(' ').trim());
+    const mine = picked.includes(m.key), sad = mine && peeled, f = el('span', '', [mine ? (sad ? 'sad' : 'glad') : foe?.key === m.key ? 'glad' : '', side.includes(m.key) ? 'side' : ''].join(' ').trim());
     f.title = `${m.name}${mine ? (sad ? ' (추천 집 탈락)' : ' (추천 집 유지)') : ''}`;
-    f.innerHTML = `<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="20" cy="18" rx="18" ry="16" fill="${JURY_META[m.key].body}" stroke="#fffdf6" stroke-width="1.6"/><ellipse cx="20" cy="18" rx="13" ry="10.5" fill="#fffdf6"/><path d="M15 15.5v2m10-2v2" stroke="#26110d" stroke-width="2.6" stroke-linecap="round"/>${mad ? '<path d="M12.5 11.5l5 2.5m10-2.5l-5 2.5" stroke="#c9372c" stroke-width="2.4" stroke-linecap="round"/>' : ''}<path d="${sad || mad ? 'M15.5 24.5q4.5-4.5 9 0' : 'M15.5 21.5q4.5 4.5 9 0'}" fill="none" stroke="#26110d" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    f.innerHTML = `<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="20" cy="18" rx="18" ry="16" fill="${JURY_META[m.key].body}" stroke="#fffdf6" stroke-width="1.6"/><ellipse cx="20" cy="18" rx="13" ry="10.5" fill="#fffdf6"/><path d="M15 15.5v2m10-2v2" stroke="#26110d" stroke-width="2.6" stroke-linecap="round"/><path d="${sad ? 'M15.5 24.5q4.5-4.5 9 0' : 'M15.5 21.5q4.5 4.5 9 0'}" fill="none" stroke="#26110d" stroke-width="2.2" stroke-linecap="round"/></svg>`;
     f.append(el('em', JURY_META[m.key].short, 'f-lbl'));
     return f;
   }));
@@ -254,11 +254,11 @@ function receiptNode(idx) {
   const dl = el('dl', '', 'rcpt-rows');
   const row = (k, v) => { const d = el('div'); d.append(el('dt', k), el('dd', v)); dl.append(d); };
   if (rcpt.mode === 'battle') {
-    row('대결', `나 vs ${vsBattle.aiModel.name} (${vsBattle.mine.length}장 / ${vsBattle.ai.length}장)`);
+    row('같이 뗀 AI', `${vsBattle.aiModel.name} (나 ${vsBattle.mine.length}장 · AI ${vsBattle.ai.length}장)`);
     if (vsBattle.mine.length) row('내가 뗀 메뉴', vsBattle.mine.map(i => wall.items[i].dish).join(', '));
-    row(`${josa(vsBattle.aiModel.name, '이/가')} 찢은 메뉴`, vsBattle.ai.length ? vsBattle.ai.map(i => wall.items[i].dish).join(', ') : '없음 (남은 집 전부 추천)');
-    const mad = vsBattle.mine.filter(i => (wall.items[i].ais ?? []).includes(vsBattle.aiKey)).length, ally = vsBattle.mine.length - mad;
-    row(`${vsBattle.aiModel.name} 추천과 비교`, [mad && `추천을 뗌 ${mad}번`, ally && `같은 편 ${ally}번`].filter(Boolean).join(' · '));
+    row(`${josa(vsBattle.aiModel.name, '이/가')} 뗀 메뉴`, vsBattle.ai.length ? vsBattle.ai.map(i => wall.items[i].dish).join(', ') : '없음 (남은 집 전부 추천)');
+    const liked = vsBattle.mine.filter(i => (wall.items[i].ais ?? []).includes(vsBattle.aiKey)).length;
+    if (vsBattle.mine.length) row(`내가 뗀 ${vsBattle.aiModel.name} 추천`, liked ? `${liked}곳` : '없음');
   } else if (rcpt.mode === 'duel') {
     row('나랑 제일 잘 맞은 AI', `${tied(aiDuel.bests)} (${wall.items.length}곳 중 ${aiDuel.best.agree}곳 · ${aiDuel.best.pct}%)`);
     if (aiDuel.worst.agree < aiDuel.best.agree) row('가장 어긋난 AI', `${tied(aiDuel.worsts)} (${aiDuel.worst.pct}%${aiDuel.worsts.length === 1 && aiDuel.worst.killedRec ? ` · 내가 뗀 ${aiDuel.worst.killedRec}곳 추천` : ''})`);
@@ -409,7 +409,7 @@ async function saveCard(x, dinner = null) {
     const cryInfo = !dinner ? formatCry(cryAis(state.count.flatMap((n, i) => n > 0 ? [i] : []), wall.items)) : '';
     const badge = dinner
       ? `1차 ${dinner.full} → 2차 ${x.full} (AI ${x.ai ?? 2}/6 추천)`
-      : (vsBattle ? `나 vs ${vsBattle.aiModel.name} 맞찢기${cryInfo ? ` · 가장 많이 운 AI: ${cryInfo}` : ''}`
+      : (vsBattle ? `${withAi(vsBattle.aiModel)} 같이 뗌${cryInfo ? ` · 가장 많이 운 AI: ${cryInfo}` : ''}`
         : (aiDuel ? `나랑 제일 잘 맞은 AI: ${tied(aiDuel.bests)} (${wall.items.length}곳 중 ${aiDuel.best.agree}곳 · ${aiDuel.best.pct}%)`
           : (matchStats(state) ? `우리 입맛 궁합 ${matchStats(state).score}% · ${x.ai >= 6 ? 'AI 6곳 만장일치' : `AI 6곳 중 ${x.ai ?? 2}곳 추천`}` : (x.ai >= 6 ? 'AI 6곳 만장일치 추천' : `AI 6곳 중 ${x.ai ?? 2}곳이 추천한 집`))));
     ctx.fillText(badge, 72, 944, W - 144);
@@ -469,7 +469,7 @@ async function send() {
   const done = state.pick !== null, url = link();
   const cryInfo = done ? formatCry(cryAis(state.count.flatMap((n, i) => n > 0 ? [i] : []), wall.items)) : '';
   const text = done
-    ? (vsBattle ? `나 vs ${vsBattle.aiModel.name} 맞찢기 끝! 오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}${cryInfo ? ` (제일 많이 운 AI: ${cryInfo})` : ''}`
+    ? (vsBattle ? `${withAi(vsBattle.aiModel)} 같이 떼고 정했어요. 오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}${cryInfo ? ` (제일 많이 운 AI: ${cryInfo})` : ''}`
       : aiDuel ? `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full} (${withAi(aiDuel.best)} ${wall.items.length}곳 중 ${aiDuel.best.agree}곳 일치!)`
       : `오늘은 ${wall.items[state.pick].dish}, ${wall.items[state.pick].full}`)
     : `${wall.place}에서 싫은 것만 떼 줘. 남는 데로 가자.`;
@@ -479,19 +479,17 @@ async function send() {
   } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 주소창의 주소를 보내 주세요.'; history.replaceState(null, '', '#' + pack(wall.id, state, packOpts())); }
   $('n').textContent = said;
 }
-const tornMark = (mad, key = vsBattle.aiKey) => `${JURY_META[key].short} ${mad ? '복수' : '같은\u00a0편'}`;
-const peeledPick = i => (wall.items[i].ais ?? []).includes(vsBattle.aiKey); // 내가 뗀 집이 상대의 추천이었나
+const tornMark = (key = vsBattle.aiKey) => `${JURY_META[key].short}도 뗌`;
 const slotAt = i => $('wall').querySelector(`.slot[data-i="${i}"]`);
-// AI가 한 장 찢는 장면: 왜 그 집인지 말하고, 그 집을 추천했던 AI가 실제 문장으로 맞선다
+// AI가 한 장 떼는 장면: 자기가 추천 안 한 집을 떼고, 그 집을 추천했던 AI가 실제 문장으로 한마디 한다
 function showTear(me, r) {
-  const b = slotAt(r.pick), t = wall.items[r.pick], what = `AI ${t.ais.length}곳이 고른 ${t.dish}`;
-  if (b) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(r.mad, me.key); b.setAttribute('aria-pressed', 'true'); }
-  drawFaces(r.pick, true, { key: me.key, mad: r.mad });
+  const b = slotAt(r.pick), t = wall.items[r.pick];
+  if (b) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(me.key); b.setAttribute('aria-pressed', 'true'); }
+  drawFaces(r.pick, true, { key: me.key });
   const by = speaker(t), reply = by && t.say.text ? [`추천했던 ${by.name}`, `“${t.say.text}”`, by.key] : [`AI ${t.ais.length}곳이`, '추천한 집이에요.'];
-  if (r.mad) bubble(me.key, `${me.name}의 복수!`, `${josa(what, '을/를')} 찢었어요.`, reply);
-  else bubble(me.key, `${josa(me.name, '은/는')} 같은 편!`, `${what}도 찢었어요.`, reply);
+  bubble(me.key, `${me.name}도 하나 뗐어요.`, `${josa(t.dish, '은/는')} 추천 안 했거든요.`, reply);
 }
-// 첫 화면에서 혼자 첫 장을 떼면 그 집을 추천한 AI가 곧바로 한 장을 찢는다.
+// 첫 화면에서 혼자 첫 장을 떼면 그 집을 추천한 AI도 곧바로 한 장을 뗀다.
 // 사람이 싫다고 한 집이 아니므로 off에 넣지 않고, 이어서 떼거나 넘기면 도로 붙인다.
 let jab = null;
 function clearJab() {
@@ -508,8 +506,8 @@ function hitBack(i) {
   const me = AI_MODELS.filter(m => x.ais?.includes(m.key)).sort((p, q) => (q.key === first) - (p.key === first)).find(m => aiReply(m.key, wall.items, [i], i));
   if (!me) return;
   const r = aiReply(me.key, wall.items, [i], i); jab = { key: me.key, mine: i, pick: r.pick };
-  showTear(me, r); $('n').replaceChildren(el('span', '자기 추천을 떼서 찢었어요. ', 'jab-why'), '더 떼면 도로 붙어요.');
-  const t = document.querySelector('.tape'); if (t) t.textContent = '이어서 맞찢기'; // 단추를 새로 만들면 누르던 손가락과 초점이 빠진다
+  showTear(me, r); $('n').textContent = `혼자 더 떼면 ${josa(wall.items[r.pick].dish, '은/는')} 도로 붙어요.`;
+  const t = document.querySelector('.tape'); if (t) t.textContent = '같이 더 떼기'; // 단추를 새로 만들면 누르던 손가락과 초점이 빠진다
 }
 function aiTear() {
   if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
@@ -519,7 +517,7 @@ function aiTear() {
     vsBattle.ai.push(r.pick); off.add(r.pick); showTear(me, r);
   } else {
     vsBattle.aiDone = true;
-    bubble(me.key, me.name, '남은 집은 전부 추천한 곳이라 더 못 찢어요.');
+    bubble(me.key, me.name, '나머지는 다 추천한 집이라 뗄 게 없어요.');
   }
   const more = vsBattle.max - vsBattle.mine.length;
   $('n').replaceChildren(el('span', more ? `내 차례예요. ${more}장 남았어요.` : `끝! 남은 ${wall.items.length - off.size}곳에서 골라요.`, 'routine')); // 작은 폰에서는 위쪽 점수와 단추가 같은 말을 하므로 이 줄만 숨긴다
@@ -565,13 +563,13 @@ function draw() {
   }
   if (step === 'turn') {
     if (vsBattle) {
-      say(`vs ${vsBattle.aiModel.name}`, '상대 추천을 떼면 복수, 아니면 같은 편.');
+      say(`${withAi(vsBattle.aiModel)} 떼기`, 'AI는 자기가 추천 안 한 집을 떼요.');
       $('wall').replaceChildren(...wall.items.map((_, i) => {
         const b = paper(i, off.has(i));
-        if (vsBattle.ai.includes(i)) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(peeledPick(vsBattle.mine[vsBattle.ai.indexOf(i)])); }
+        if (vsBattle.ai.includes(i)) { b.classList.add('ai-torn'); b.dataset.ai = tornMark(); }
         return b;
       }));
-      $('n').textContent = `싫은 종이를 누르면 ${josa(vsBattle.aiModel.name, '이/가')} 응수해요.`;
+      $('n').textContent = `싫은 종이를 누르면 ${vsBattle.aiModel.name}도 하나 떼요.`;
       updateBattleButtons();
       return;
     }
@@ -583,8 +581,8 @@ function draw() {
     buttons(hasAis() ? [['링크 보내기', send], ['폰 넘기기', () => go('turn')], ['AI와 결과 비교', startAiDuel]] : [['링크 보내기', send], ['폰 넘기기', () => go('turn')]]);
   } else {
     const { items, agreed } = left(state), one = state.pick ?? (items.length === 1 ? items[0] : null), all = state.people === 2 ? '둘 다' : '모두';
-    if (one !== null) say(`오늘은 ${wall.items[one].dish}`, vsBattle ? `나와 ${josa(vsBattle.aiModel.name, '이/가')} 찢고 남은 집이에요.` : aiDuel ? `${withAi(aiDuel.best)} ${wall.items.length}곳 중 ${aiDuel.best.agree}곳(${aiDuel.best.pct}%) 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
-    else say(vsBattle ? `맞찢기 후 남은 집 ${items.length}곳` : (agreed ? `${all} 괜찮은 건 ${items.length}개` : `${all} 괜찮은 건 없네요`), vsBattle ? '하나를 누르거나 AI 추천으로 뽑아 영수증을 받아 보세요.' : (agreed ? '여기서 아무거나 골라도 아무도 안 싫어해요.' : '제일 적게 떼인 것만 다시 붙였어요. AI에게 맡겨 볼까요?'));
+    if (one !== null) say(`오늘은 ${wall.items[one].dish}`, vsBattle ? `나와 ${josa(vsBattle.aiModel.name, '이/가')} 떼고 남은 집이에요.` : aiDuel ? `${withAi(aiDuel.best)} ${wall.items.length}곳 중 ${aiDuel.best.agree}곳(${aiDuel.best.pct}%) 일치!` : (agreed ? '아무도 싫다고 안 했어요. 가요.' : (items.length > 1 ? '합의가 안 돼서 AI가 제일 많이 추천한 집을 살렸어요.' : '제일 적게 떼인 집이에요. 조금만 양보해 주세요.')));
+    else say(vsBattle ? `같이 떼고 남은 집 ${items.length}곳` : (agreed ? `${all} 괜찮은 건 ${items.length}개` : `${all} 괜찮은 건 없네요`), vsBattle ? '하나를 누르거나 AI 추천으로 뽑아 영수증을 받아 보세요.' : (agreed ? '여기서 아무거나 골라도 아무도 안 싫어해요.' : '제일 적게 떼인 것만 다시 붙였어요. AI에게 맡겨 볼까요?'));
     $('wall').replaceChildren(...(one !== null ? [one] : items).map(i => paper(i, false)));
     if (one !== null) { $('wall').className = 'one'; why(wall.items[one], one); $('why').hidden = false; }
     buttons(one !== null
@@ -620,7 +618,7 @@ $('wall').onclick = e => {
     if (state.pick === null && left(state).items.length > 1) { state = { ...state, pick: i }; go('end'); } return;
   }
   if (vsBattle && phase === 'dining') {
-    if (vsBattle.busy) aiTear(); // 기다리지 않고 바로 다음 장을 떼면 AI도 바로 응수한다
+    if (vsBattle.busy) aiTear(); // 기다리지 않고 바로 다음 장을 떼면 AI도 바로 뗀다
     if (vsBattle.mine.includes(i) || vsBattle.ai.includes(i)) { $('n').textContent = '이미 떼어진 종이예요. 안 떼어진 집을 눌러 주세요.'; return; }
     if (vsBattle.mine.length >= vsBattle.max) { $('n').textContent = `이미 ${vsBattle.max}장을 다 뗐어요. 아래 버튼으로 남은 집을 보세요.`; return; }
     vsBattle.mine.push(i); off.add(i);
@@ -630,7 +628,7 @@ $('wall').onclick = e => {
       vsBattle.busy = true;
       tearTimer = setTimeout(aiTear, 1400); // 내가 뗀 집의 말풍선을 읽을 틈
     } else if (vsBattle.mine.length >= vsBattle.max) {
-      $('n').textContent = `${vsBattle.max}장 찢기 끝! 남은 ${wall.items.length - off.size}곳에서 골라 보세요.`;
+      $('n').textContent = `${vsBattle.max}장 다 뗐어요! 남은 ${wall.items.length - off.size}곳에서 골라 보세요.`;
     }
     return;
   }

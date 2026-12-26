@@ -49,7 +49,7 @@ test('제일 많이 운 AI는 동점이면 모두 함께 반환한다', () => {
   assert.deepEqual(res.models.map(m => m.key), ['gpt', 'claude', 'ntab']);
   assert.deepEqual(cryAis([], wall), { count: 0, models: [] });
 });
-test('맞찢기 AI는 내가 뗀 집이 자기 추천이면 복수하고, 아니면 같은 편이 된다', () => {
+test('같이 떼는 AI는 내가 뗀 집에 따라 추천하지 않은 집 하나를 고른다', () => {
   const wall = [
     { ai: 3, ais: ['gpt', 'claude', 'ntab'] },
     { ai: 2, ais: ['gemini', 'google'] },
@@ -60,9 +60,9 @@ test('맞찢기 AI는 내가 뗀 집이 자기 추천이면 복수하고, 아니
   assert.deepEqual([mad.pick, mad.mad, mad.by.map(m => m.key)], [1, true, ['gemini', 'google']]);
   const ally = aiReply('gemini', wall, [0], 0); // gemini도 추천 안 한 집 → 그 집을 추천한 claude·ntab의 다른 집
   assert.deepEqual([ally.pick, ally.mad, ally.by.map(m => m.key)], [2, false, ['claude', 'ntab']]);
-  assert.equal(aiReply('gpt', wall, [0, 1, 2], 2), null); // 자기 추천은 절대 찢지 않는다
+  assert.equal(aiReply('gpt', wall, [0, 1, 2], 2), null); // 자기 추천은 절대 떼지 않는다
 });
-test('링크로 받은 대결은 AI가 찢은 순서까지 되살리고, 예전 규칙 링크는 받은 목록을 그대로 쓴다', () => {
+test('링크로 받은 결과는 AI가 뗀 순서까지 되살리고, 예전 규칙 링크는 받은 목록을 그대로 쓴다', () => {
   const wall = [{ ai: 2, ais: ['gpt', 'claude'] }, { ai: 2, ais: ['claude', 'ntab'] }, { ai: 2, ais: ['gpt', 'ntab'] }, { ai: 2, ais: ['gemini', 'google'] }, { ai: 3, ais: ['claude', 'ntab', 'nbrief'] }];
   const ai = []; for (const [n, x] of [0, 1].entries()) ai.push(aiReply('gpt', wall, [...[0, 1].slice(0, n + 1), ...ai], x).pick);
   assert.deepEqual(replayAi('gpt', wall, [0, 1], [...ai].sort((a, b) => a - b)), ai);
@@ -91,7 +91,7 @@ test('영수증은 2인 이상일 때 둘 다 뗀 것만 공개해 개인 비밀
   assert.equal(josa('네이버 탭', '이/가'), '네이버 탭이');
   assert.equal(josa('Claude', '이/가'), 'Claude가');
 });
-test('맞찢기 및 2차 카페 풀코스 링크가 그대로 복원된다', () => {
+test('같이 떼기 및 2차 카페 풀코스 링크가 그대로 복원된다', () => {
   const s = { ...add(add(start(6), [0, 2]), [1, 3]), pick: 4 };
   const vsUrl = '#' + pack('seoul-seongdong-20261220', s, { vs: { aiKey: 'claude', mine: [0, 2] } });
   assert.deepEqual(unpack(vsUrl), { wall: 'seoul-seongdong-20261220', state: s, vs: { aiKey: 'claude', mine: [0, 2] } });

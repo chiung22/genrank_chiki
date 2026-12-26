@@ -74,9 +74,9 @@ export function cryAis(peeledIndices, wallItems) {
   return { count: max, models: rows.filter(r => r.hits === max) };
 }
 
-// 맞찢기: 상대 AI는 자기가 추천하지 않은 집 중에서만 1장을 찢고, 무엇을 찢을지는 내가 방금 뗀 집(last)에 따라 달라진다.
-// 내가 뗀 집이 상대의 추천이면 복수: 그 집을 추천하지 않은 AI들이 추천한 집을 찢는다.
-// 상대도 추천하지 않은 집이면 같은 편: 그 집을 추천한 AI들이 추천한 다른 집을 찢는다.
+// 같이 떼기: AI도 자기가 추천하지 않은 집 중에서만 1장을 떼고, 무엇을 뗄지는 내가 방금 뗀 집(last)에 따라 달라진다.
+// 내가 뗀 집이 그 AI의 추천이면, 그 집을 추천하지 않은 AI들이 추천한 집을 뗀다.
+// 그 AI도 추천하지 않은 집이면, 그 집을 추천한 AI들이 추천한 다른 집을 뗀다.
 export function aiReply(aiKey, wallItems, takenIndices, last) {
   const has = (i, k) => (wallItems[i]?.ais ?? []).includes(k), mad = has(last, aiKey);
   const rivals = AI_MODELS.filter(m => m.key !== aiKey && has(last, m.key) !== mad);
@@ -85,7 +85,7 @@ export function aiReply(aiKey, wallItems, takenIndices, last) {
     .sort((a, b) => b.by.length - a.by.length || a.n - b.n || a.i - b.i);
   return pick ? { pick: pick.i, mad, by: pick.by } : null;
 }
-// 링크로 받은 대결에서 AI가 찢은 순서를 규칙대로 되살린다. 예전 규칙으로 만든 링크면 받은 집 목록을 그대로 쓴다.
+// 링크로 받은 결과에서 AI가 뗀 순서를 규칙대로 되살린다. 예전 규칙으로 만든 링크면 받은 집 목록을 그대로 쓴다.
 export function replayAi(aiKey, wallItems, mine, torn) {
   const ai = [];
   mine.forEach((x, n) => { if (ai.length >= torn.length) return; const r = aiReply(aiKey, wallItems, [...mine.slice(0, n + 1), ...ai], x); if (r) ai.push(r.pick); });
@@ -128,7 +128,7 @@ export function receiptData({ wallItems, state, pickIdx, aiDuel = null, vsBattle
     const names = droppedUnanimous.slice(0, 2).map(i => wallItems[i].shop).join(', ');
     verdict = `AI 6곳 만장일치 집(${names})을 떼고 골랐어요.`;
   } else if (mode === 'battle') {
-    verdict = `나와 ${josa(vsBattle.aiModel.name, '이/가')} 번갈아 찢고 남은 집이에요.`;
+    verdict = `나와 ${josa(vsBattle.aiModel.name, '이/가')} 번갈아 떼고 남은 집이에요.`;
   } else if (mode === 'group' && publicOut.length) {
     const who = state.people === 2 ? '둘 다' : '모두';
     const menuTxt = publicOut.slice(0, 3).map(i => wallItems[i].dish).join('·');
