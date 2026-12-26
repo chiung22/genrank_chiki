@@ -75,7 +75,7 @@ npx serve site  # 로컬 브라우저에서 확인
 | `app.js` `map.js` `find.js` | 벽 화면, 동네 지도, 동네 검색 |
 | `fetch.mjs` `dish.mjs` `walls.mjs` | 자료 받기, 음식 찾기, 벽 만들기 |
 | `build.mjs` `og.mjs` | 페이지와 공유 그림 만들기 |
-| `*.test.mjs` | 시험 33개 |
+| `*.test.mjs` | 시험 35개 |
 
 ## 만든 방법과 출처
 

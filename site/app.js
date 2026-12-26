@@ -87,20 +87,14 @@ function peelByGroup(group, label) {
   const targets = keep.filter(k => !k.ok).map(k => k.i);
   peelIndices(targets, `${label} 추천 ${okCount}곳만 남기고 ${targets.length}개 한 번에 뗐어요.`);
 }
-function drawQuip(i = null, peeled = false, tornBy = null) {
+// 방금 떨어진 집을 추천했던 AI가 자기 얼굴 위 말풍선으로 실제 추천 문장을 말한다
+function drawQuip(i = null, peeled = false) {
   const box = $('quip'); if (!box) return;
   const x = (i !== null && peeled && step === 'turn') ? curItems()[i] : null;
   if (!x?.say?.text) { box.hidden = true; box.replaceChildren(); return; }
-  const n = x.ais?.length ?? x.ai ?? 0;
-  const cnt = el('span', tornBy ? `${tornBy} 찢음 · AI ${n}곳 추천` : (n >= 6 ? 'AI 6곳 전원 추천' : `AI ${n}곳 추천`), n >= 6 && !tornBy ? 'q-cnt all6' : 'q-cnt');
-  const who = el('span', `${x.shop} · ${koModel(x.say.ai)}:`, 'q-who');
-  const msg = el('span', `“${x.say.text}”`, 'q-txt');
-  box.replaceChildren(cnt, who, msg);
-  if (x.q) {
-    const a = el('a', '원본 질문 ↗', 'q-link');
-    a.href = `https://www.genrank.com/ko-kr/q/${encodeURIComponent(x.q)}`; a.target = '_blank'; a.rel = 'noopener';
-    box.append(a);
-  }
+  const name = koModel(x.say.ai), at = AI_MODELS.findIndex(m => m.name === name);
+  box.classList.toggle('no-tail', at < 0); box.style.setProperty('--at', Math.max(at, 0));
+  box.replaceChildren(el('b', name), document.createTextNode(` “${x.say.text}”`));
   box.hidden = false;
 }
 function aiNotRecCount(aiKey) {
@@ -122,7 +116,7 @@ function stopVsBattle() {
 }
 function finishVsBattle() {
   if (!vsBattle) return;
-  if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  if (vsBattle.busy) aiTear(); // AI가 고르는 중에 끝내도 마지막 한 장은 찢는다
   recordHate(new Set(vsBattle.mine));
   state = add(add(start(wall.items.length), vsBattle.mine), vsBattle.ai);
   off = new Set();
@@ -466,6 +460,28 @@ async function send() {
   } catch (e) { if (e.name === 'AbortError') return; said = '복사가 안 돼요. 주소창의 주소를 보내 주세요.'; history.replaceState(null, '', '#' + pack(wall.id, state, packOpts())); }
   $('n').textContent = said;
 }
+function aiTear() {
+  if (tearTimer) { clearTimeout(tearTimer); tearTimer = null; }
+  if (!vsBattle) return;
+  const pick = pickAiTear(vsBattle.aiKey, wall.items, [...vsBattle.mine, ...vsBattle.ai]);
+  if (pick !== null) {
+    vsBattle.ai.push(pick); off.add(pick);
+    const aiBtn = $('wall').querySelector(`.slot[data-i="${pick}"]`);
+    if (aiBtn) {
+      aiBtn.classList.add('ai-torn');
+      aiBtn.dataset.ai = `${JURY_META[vsBattle.aiKey].short} 찢음`;
+      aiBtn.setAttribute('aria-pressed', 'true');
+    }
+    const t = wall.items[pick], name = vsBattle.aiModel.name, tail = josa(t.dish, '을/를').slice(t.dish.length);
+    drawFaces(pick, true);
+    drawQuip(pick, true);
+    $('n').textContent = `${josa(name, '이/가')} ${t.dish}(${t.shop})${tail} 찢었어요. 자기 답엔 없고 AI ${t.ais.length}곳이 추천한 집이에요.`;
+  } else {
+    vsBattle.aiDone = true;
+    $('n').textContent = `남은 집은 ${josa(vsBattle.aiModel.name, '이/가')} 전부 추천해 더 못 찢어요.`;
+  }
+  vsBattle.busy = false; drawBattleBar(); updateBattleButtons();
+}
 function updateBattleButtons() {
   if (!vsBattle) return;
   const remain = wall.items.length - off.size;
@@ -555,7 +571,7 @@ $('wall').onclick = e => {
     if (state.pick === null && left(state).items.length > 1) { state = { ...state, pick: i }; go('end'); } return;
   }
   if (vsBattle && phase === 'dining') {
-    if (vsBattle.busy) return;
+    if (vsBattle.busy) aiTear(); // 기다리지 않고 바로 다음 장을 떼면 AI도 바로 응수한다
     if (vsBattle.mine.includes(i) || vsBattle.ai.includes(i)) { $('n').textContent = '이미 떼어진 종이예요. 안 떼어진 집을 눌러 주세요.'; return; }
     if (vsBattle.mine.length >= vsBattle.max) { $('n').textContent = `이미 ${vsBattle.max}장을 다 뗐어요. 아래 버튼으로 남은 집을 보세요.`; return; }
     vsBattle.mine.push(i); off.add(i);
@@ -563,30 +579,7 @@ $('wall').onclick = e => {
     tell(i); drawBattleBar(); updateBattleButtons();
     if (vsBattle.ai.length < vsBattle.aiMax && !vsBattle.aiDone) {
       vsBattle.busy = true;
-      tearTimer = setTimeout(() => {
-        tearTimer = null;
-        if (!vsBattle) return;
-        const pick = pickAiTear(vsBattle.aiKey, wall.items, [...vsBattle.mine, ...vsBattle.ai]);
-        if (pick !== null) {
-          vsBattle.ai.push(pick); off.add(pick);
-          const aiBtn = $('wall').querySelector(`.slot[data-i="${pick}"]`);
-          if (aiBtn) {
-            aiBtn.classList.add('ai-torn');
-            aiBtn.dataset.ai = `${JURY_META[vsBattle.aiKey].short} 찢음`;
-            aiBtn.setAttribute('aria-pressed', 'true');
-          }
-          const t = wall.items[pick], label = `${t.dish}(${t.shop})`, tail = josa(t.shop, '을/를').slice(t.shop.length);
-          drawFaces(pick, true);
-          drawQuip(pick, true, vsBattle.aiModel.name);
-          $('n').textContent = vsBattle.mine.length >= vsBattle.max
-            ? `${josa(vsBattle.aiModel.name, '이/가')} ‘${label}’${tail} 찢으며 끝! 남은 ${wall.items.length - off.size}곳을 보세요.`
-            : `${josa(vsBattle.aiModel.name, '이/가')} ‘${label}’${tail} 찢었어요! (내 ${vsBattle.mine.length}/${vsBattle.max} · AI ${vsBattle.ai.length}/${vsBattle.aiMax})`;
-        } else {
-          vsBattle.aiDone = true;
-          $('n').textContent = `남은 집은 ${josa(vsBattle.aiModel.name, '이/가')} 전부 추천해 더 못 찢어요.`;
-        }
-        vsBattle.busy = false; drawBattleBar(); updateBattleButtons();
-      }, 320);
+      tearTimer = setTimeout(aiTear, 1400); // 내가 뗀 집의 말풍선을 읽을 틈
     } else if (vsBattle.mine.length >= vsBattle.max) {
       $('n').textContent = `${vsBattle.max}장 찢기 끝! 남은 ${wall.items.length - off.size}곳에서 골라 보세요.`;
     }

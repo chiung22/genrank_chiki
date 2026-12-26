@@ -1,5 +1,5 @@
 // raw/의 답에서 동네마다 벽 하나(가게 12곳)를 만들어 data/에 저장합니다.
-import fs from 'node:fs'; import { DISH, WIDE, about, bare, dish, isShop, stem } from './dish.mjs';
+import fs from 'node:fs'; import { DISH, WIDE, about, bare, dish, isShop, stem } from './dish.mjs'; import { wallId } from './week.mjs';
 const RAW = new URL('raw/', import.meta.url), OUT = new URL('data/', import.meta.url), SIZE = 12;
 const regions = JSON.parse(fs.readFileSync(new URL('regions.json', RAW)));
 const AI_KEY = {
@@ -157,7 +157,8 @@ if (process.argv[1]?.endsWith('walls.mjs')) {
     const cafes = hasCafeRaw ? buildCafes(file(cafeSrc), place) : (prevWall?.cafes ?? []);
     if (!needCafe || hasCafeRaw) seen[r.slug] = week;
     const usedSlugs = new Set();
-    const id = `${r.slug}-${week.replaceAll('-', '')}`, items = W.map((s, idx) => { const q = s.say, cat = dishCat(s.dish, s.qs, s.name), at = s.qs.find(x => x.includes(`-${cat}--`)) ?? s.qs.find(x => x.startsWith('places-dining--')) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; let sl = safeSlug(s.slug, `shop-${idx + 1}`); if (usedSlugs.has(sl)) sl = `${sl}-${idx + 1}`; usedSlugs.add(sl); return { slug: sl, cat, dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: koAi(q.ai), text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
+    const items = W.map((s, idx) => { const q = s.say, cat = dishCat(s.dish, s.qs, s.name), at = s.qs.find(x => x.includes(`-${cat}--`)) ?? s.qs.find(x => x.startsWith('places-dining--')) ?? s.qs[0], isNew = prevSet ? !prevSet.has(stem(s.name, place)) : false; let sl = safeSlug(s.slug, `shop-${idx + 1}`); if (usedSlugs.has(sl)) sl = `${sl}-${idx + 1}`; usedSlugs.add(sl); return { slug: sl, cat, dish: s.dish, shop: short(s.name, place), full: s.name, ai: s.ais, ais: s.aiList, q: at, ask: text[at], say: q && { ai: koAi(q.ai), text: q.t }, ...(isNew ? { isNew: true } : {}) }; });
+    const id = wallId(`${r.slug}-${week.replaceAll('-', '')}`, { items, cafes }, n => read(n + '.json', null));
     fs.writeFileSync(new URL(id + '.json', OUT), JSON.stringify({ id, slug: r.slug, place, week, items, ...(cafes.length ? { cafes } : {}) }));
     index.push({ slug: r.slug, place, id, week, area: (r.level === 'sido' ? r : by[r.parent_id])?.name_ko ?? r.name_ko, count: S.length, size: W.length });
   }

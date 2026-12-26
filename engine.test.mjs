@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { wallId } from './week.mjs';
 import { start, add, left, choose, chooseByAi, matchStats, matchAis, cryAis, pickAiTear, josa, receiptData, pack, unpack } from './engine.js';
 test('아무도 안 뗀 것만 남는다', () => { const s = add(add(start(4), [0]), [0, 2]); assert.deepEqual(left(s), { items: [1, 3], agreed: true }); });
 test('다 떼였으면 가장 적게 떼인 것이 남는다', () => { const s = add(add(start(3), [0, 1]), [0, 2]); assert.deepEqual(left(s), { items: [1, 2], agreed: false }); });
@@ -91,4 +91,17 @@ test('0개 떼고 확정하면 어색한 비문 대신 자연스러운 판결을
   const s = { ...add(start(2), []), pick: 0 };
   const r = receiptData({ wallItems: wall, state: s, pickIdx: 0 });
   assert.equal(r.verdict, '아무것도 떼지 않고 바로 고른 집이에요.');
+});
+test('같은 주에 가게 순서가 바뀌면 새 번호를 써서 보낸 링크가 다른 가게를 열지 않는다', () => {
+  const w = (...n) => ({ items: n.map(full => ({ full })) }), had = { 'x-20261220': w('가', '나') }, read = n => had[n] ?? null;
+  assert.equal(wallId('y-20261220', w('가'), read), 'y-20261220');
+  assert.equal(wallId('x-20261220', w('가', '나'), read), 'x-20261220');
+  assert.equal(wallId('x-20261220', w('나', '가'), read), 'x-20261220b');
+  had['x-20261220b'] = w('나', '가');
+  assert.equal(wallId('x-20261220', w('나', '가'), read), 'x-20261220b');
+  assert.equal(wallId('x-20261220', { ...w('가', '나'), cafes: [{ full: '다' }] }, read), 'x-20261220c');
+  assert.equal(unpack('#x-20261220b.1.01.').wall, 'x-20261220b');
+});
+test('벽마다 번호가 파일과 같고 올린 사이트에 있다', () => {
+  for (const r of JSON.parse(fs.readFileSync(new URL('data/index.json', import.meta.url)))) for (const d of ['data/', 'site/data/']) assert.equal(JSON.parse(fs.readFileSync(new URL(d + r.id + '.json', import.meta.url))).id, r.id);
 });
