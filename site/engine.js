@@ -74,19 +74,29 @@ export function cryAis(peeledIndices, wallItems) {
   return { count: max, models: rows.filter(r => r.hits === max) };
 }
 
-// 맞찢기: 상대 AI는 자기가 추천하지 않은 집 중에서만 1장을 찢는다(추천한 집은 절대 찢지 않음).
-// 다른 AI들이 많이 추천한 집을 우선 찢어 AI 의견 갈림이 드러나게 한다.
-export function pickAiTear(aiKey, wallItems, takenIndices = []) {
-  const taken = new Set(takenIndices);
-  const candidates = [];
-  wallItems.forEach((x, i) => {
-    if (taken.has(i)) return;
-    if ((x.ais ?? []).includes(aiKey)) return;
-    candidates.push(i);
-  });
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => (wallItems[b].ai ?? 0) - (wallItems[a].ai ?? 0) || a - b);
-  return candidates[0];
+// 맞찢기: 상대 AI는 자기가 추천하지 않은 집 중에서만 1장을 찢고, 무엇을 찢을지는 내가 방금 뗀 집(last)에 따라 달라진다.
+// 내가 뗀 집이 상대의 추천이면 복수: 그 집을 추천하지 않은 AI들이 추천한 집을 찢는다.
+// 상대도 추천하지 않은 집이면 같은 편: 그 집을 추천한 AI들이 추천한 다른 집을 찢는다.
+export function aiReply(aiKey, wallItems, takenIndices, last) {
+  const has = (i, k) => (wallItems[i]?.ais ?? []).includes(k), mad = has(last, aiKey);
+  const rivals = AI_MODELS.filter(m => m.key !== aiKey && has(last, m.key) !== mad);
+  const [pick] = wallItems.map((x, i) => ({ i, by: rivals.filter(m => has(i, m.key)), n: x.ai ?? 0 }))
+    .filter(x => !takenIndices.includes(x.i) && !has(x.i, aiKey))
+    .sort((a, b) => b.by.length - a.by.length || a.n - b.n || a.i - b.i);
+  return pick ? { pick: pick.i, mad, by: pick.by } : null;
+}
+// 링크로 받은 대결에서 AI가 찢은 순서를 규칙대로 되살린다. 예전 규칙으로 만든 링크면 받은 집 목록을 그대로 쓴다.
+export function replayAi(aiKey, wallItems, mine, torn) {
+  const ai = [];
+  mine.forEach((x, n) => { if (ai.length >= torn.length) return; const r = aiReply(aiKey, wallItems, [...mine.slice(0, n + 1), ...ai], x); if (r) ai.push(r.pick); });
+  return ai.length === torn.length && ai.every(i => torn.includes(i)) ? ai : torn;
+}
+// 지금까지 뗀 집을 가장 적게 추천한 AI. 셋 이상이 같으면 편이 갈리지 않은 것으로 본다.
+export function mySide(peeled, wallItems) {
+  if (peeled.length < 2) return null;
+  const rows = AI_MODELS.map(m => ({ ...m, hits: peeled.filter(i => (wallItems[i].ais ?? []).includes(m.key)).length }));
+  const hits = Math.min(...rows.map(r => r.hits)), models = rows.filter(r => r.hits === hits);
+  return models.length <= 2 && hits < peeled.length ? { models, hits } : null;
 }
 
 // 한국어 받침 유무에 따른 조사 선택(예: josa('네이버 탭', '이/가') -> '네이버 탭이')

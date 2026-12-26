@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { wallId } from './week.mjs';
-import { start, add, left, choose, chooseByAi, matchStats, matchAis, cryAis, pickAiTear, josa, receiptData, pack, unpack } from './engine.js';
+import { start, add, left, choose, chooseByAi, matchStats, matchAis, cryAis, aiReply, replayAi, mySide, josa, receiptData, pack, unpack } from './engine.js';
 test('아무도 안 뗀 것만 남는다', () => { const s = add(add(start(4), [0]), [0, 2]); assert.deepEqual(left(s), { items: [1, 3], agreed: true }); });
 test('다 떼였으면 가장 적게 떼인 것이 남는다', () => { const s = add(add(start(3), [0, 1]), [0, 2]); assert.deepEqual(left(s), { items: [1, 2], agreed: false }); });
 test('세 명 이상도 된다', () => { let s = start(5); for (const o of [[0], [1], [2], [3]]) s = add(s, o); assert.deepEqual(left(s).items, [4]); assert.equal(s.people, 4); });
@@ -49,15 +49,30 @@ test('제일 많이 운 AI는 동점이면 모두 함께 반환한다', () => {
   assert.deepEqual(res.models.map(m => m.key), ['gpt', 'claude', 'ntab']);
   assert.deepEqual(cryAis([], wall), { count: 0, models: [] });
 });
-test('맞찢기 AI는 자기가 추천하지 않은 집만 찢고, 없으면 null을 반환한다', () => {
+test('맞찢기 AI는 내가 뗀 집이 자기 추천이면 복수하고, 아니면 같은 편이 된다', () => {
   const wall = [
-    { ai: 5, ais: ['gpt', 'gemini', 'google', 'ntab', 'nbrief'] },
-    { ai: 3, ais: ['claude', 'gpt', 'ntab'] },
-    { ai: 2, ais: ['gpt', 'ntab'] },
+    { ai: 3, ais: ['gpt', 'claude', 'ntab'] },
+    { ai: 2, ais: ['gemini', 'google'] },
+    { ai: 2, ais: ['claude', 'ntab'] },
+    { ai: 2, ais: ['gpt', 'nbrief'] },
   ];
-  assert.equal(pickAiTear('claude', wall, []), 0);
-  assert.equal(pickAiTear('claude', wall, [0]), 2);
-  assert.equal(pickAiTear('claude', wall, [0, 2]), null);
+  const mad = aiReply('gpt', wall, [0], 0); // gpt 추천을 뗌 → 그 집을 추천 안 한 gemini·google의 집
+  assert.deepEqual([mad.pick, mad.mad, mad.by.map(m => m.key)], [1, true, ['gemini', 'google']]);
+  const ally = aiReply('gemini', wall, [0], 0); // gemini도 추천 안 한 집 → 그 집을 추천한 claude·ntab의 다른 집
+  assert.deepEqual([ally.pick, ally.mad, ally.by.map(m => m.key)], [2, false, ['claude', 'ntab']]);
+  assert.equal(aiReply('gpt', wall, [0, 1, 2], 2), null); // 자기 추천은 절대 찢지 않는다
+});
+test('링크로 받은 대결은 AI가 찢은 순서까지 되살리고, 예전 규칙 링크는 받은 목록을 그대로 쓴다', () => {
+  const wall = [{ ai: 2, ais: ['gpt', 'claude'] }, { ai: 2, ais: ['claude', 'ntab'] }, { ai: 2, ais: ['gpt', 'ntab'] }, { ai: 2, ais: ['gemini', 'google'] }, { ai: 3, ais: ['claude', 'ntab', 'nbrief'] }];
+  const ai = []; for (const [n, x] of [0, 1].entries()) ai.push(aiReply('gpt', wall, [...[0, 1].slice(0, n + 1), ...ai], x).pick);
+  assert.deepEqual(replayAi('gpt', wall, [0, 1], [...ai].sort((a, b) => a - b)), ai);
+  assert.deepEqual(replayAi('gpt', wall, [0], [1]), [1]);
+});
+test('내 편은 뗀 집을 가장 적게 추천한 AI이고, 셋 이상 같으면 없다', () => {
+  const wall = [{ ais: ['gpt', 'claude', 'gemini', 'google', 'ntab'] }, { ais: ['gpt', 'claude', 'gemini', 'google'] }, { ais: ['gpt', 'ntab'] }];
+  assert.equal(mySide([0], wall), null);
+  assert.deepEqual([mySide([0, 1], wall).models.map(m => m.key), mySide([0, 1], wall).hits], [['nbrief'], 0]);
+  assert.equal(mySide([1, 2], [{ ais: [] }, { ais: ['gpt'] }, { ais: ['claude'] }]), null);
 });
 test('영수증은 2인 이상일 때 둘 다 뗀 것만 공개해 개인 비밀을 지킨다', () => {
   const wall = [
